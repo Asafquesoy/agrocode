@@ -12,6 +12,7 @@ import {
   Plug,
   Timer,
   Trash,
+  Upload,
   Pencil,
   ArrowLeft,
   ArrowRight,
@@ -64,6 +65,7 @@ export const WarningIcon = withThinStroke(TriangleAlert);
 export const PlusIcon = withThinStroke(Plus);
 export const CheckIcon = withThinStroke(Check);
 export const SaveIcon = withThinStroke(Download);
+export const UploadIcon = withThinStroke(Upload);
 export const CopyIcon = withThinStroke(Copy);
 export const DevicesIcon = withThinStroke(PanelsTopLeft);
 export const ConnectIcon = withThinStroke(Wifi);

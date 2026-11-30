@@ -1,14 +1,16 @@
 import { useMemo, useState } from "react";
 import type { Comparison, Expr, Rule } from "../compiler/ast";
+import { generateCpp } from "../compiler/cppGenerator";
 import { deviceRegistry, deviceToProgram, type Device } from "../compiler/device";
 import type { StoredDevice } from "../compiler/deviceFile";
 import { blockingErrors, checkProgram } from "../compiler/typeChecker";
-import { pendingSuggestions } from "./suggestions";
+import { pendingSuggestions, withSuggestion } from "./suggestions";
 import { useAutosave } from "./useAutosave";
 import { RuleWizard, canEditInWizard } from "./RuleWizard";
 import { DeviceSetup } from "./DeviceSetup";
 import { Breadcrumb, SaveBadge } from "./PageHeader";
 import { OutputPanel } from "../components/OutputPanel";
+import { UploadBar } from "../components/UploadBar";
 import { EditIcon, PlusIcon, RemoveIcon, WarningIcon } from "../components/Icons";
 import "./RecipeEditor.css";
 
@@ -60,6 +62,15 @@ export function RecipeEditor({ stored, onBack }: { stored: StoredDevice; onBack:
     [program, registry]
   );
 
+  // Por qué todavía no se puede subir (null = ya se puede) y el programa a subir.
+  const uploadBlocked =
+    device.rules.length === 0
+      ? "Agrega al menos una regla para poder subir el programa."
+      : rulesWithErrors.size > 0
+        ? "Corrige las reglas marcadas antes de subir el programa."
+        : null;
+  const cppCode = useMemo(() => (uploadBlocked ? "" : generateCpp(program, registry)), [uploadBlocked, program, registry]);
+
   const canBuildRules = device.sensors.length > 0 && device.actuators.length > 0;
 
   function setRules(update: (rules: Rule[]) => Rule[]) {
@@ -82,7 +93,7 @@ export function RecipeEditor({ stored, onBack }: { stored: StoredDevice; onBack:
   }
 
   function addSuggestion(rule: Rule) {
-    setRules((rules) => [...rules, rule]);
+    setDevice((prev) => withSuggestion(prev, rule));
   }
 
   // Se espera al guardado pendiente antes de volver, para que la lista ya
@@ -238,6 +249,8 @@ export function RecipeEditor({ stored, onBack }: { stored: StoredDevice; onBack:
       </section>
 
       <OutputPanel program={device.rules.length > 0 ? program : null} registry={registry} />
+
+      <UploadBar code={cppCode} blocked={uploadBlocked} />
     </div>
   );
 }

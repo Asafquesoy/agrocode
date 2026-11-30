@@ -29,8 +29,8 @@ Decisiones fijas (no re-litigar):
       `CompilePanel.tsx` en la pestaña C++. Incluye la lectura real del AHT20 (temperatura y humedad
       del aire) en el C++ generado. No requiere ESP32 (`arduino-cli compile` sin placa).
 - [x] **Fase 3 — Detección de puerto y flasheo.** Comandos `detectar_placas`/`subir` vía `arduino-cli`
-      (sin crate `serialport`), botón "Subir al ESP32", indicador "ESP32 conectado" y guía del botón
-      BOOT. El puerto es automático: el agricultor no lo ve ni lo elige. Probada con el ESP32 físico
+      (sin crate `serialport`), botón "Subir al ESP32" en un pie fijo de la pantalla de reglas,
+      indicador "ESP32 conectado" y guía del botón BOOT. El puerto es automático: el agricultor no lo ve ni lo elige. Probada con el ESP32 físico
       el 2026-11-29.
 - [x] **Fase 4 — Registro dinámico de cultivo, sensores y actuadores.** Reemplazar los catálogos fijos
       `CROPS`/`SENSORS`/`ACTUATORS` de `catalog.ts` por entidades que el usuario crea, edita y
@@ -50,7 +50,7 @@ Decisiones fijas (no re-litigar):
       cada uno identificado por su nombre. No requiere ESP32.
 - [ ] **Fase 6 — Restricción horaria real.** Implementar de verdad la ventana horaria
       (`RestriccionHoraria`) en el analizador de tipos y en el C++ generado (hoy solo se emite como
-      comentario); requiere RTC o sincronización de hora en el ESP32. **Requiere ESP32 físico.**
+      comentario y las reglas sugeridas ya no lo llevan); requiere RTC o sincronización de hora en el ESP32. **Requiere ESP32 físico.**
 - [~] **Fase 7 — Control remoto de dispositivos. DESCARTADA (2026-10-18).** Se quitó del proyecto:
       donde se piensa instalar el dispositivo no se espera una red Wi-Fi confiable, así que el
       control remoto no aporta. El dispositivo se configura y se carga por USB y opera solo con la
