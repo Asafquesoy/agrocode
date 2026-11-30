@@ -81,4 +81,4 @@ recorrer de dos formas, ambas usando el mismo código:
 ## Notas
 
 - El identificador de la app es `com.omara.agrocode-app`.
-- Si `npm run tauri dev` dice que falta algo, ejecutar `Preparar.bat` (ver arriba). jajaja pau
+- Si `npm run tauri dev` dice que falta algo, ejecutar `Preparar.bat` (ver arriba).

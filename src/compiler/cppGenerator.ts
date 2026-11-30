@@ -22,6 +22,18 @@ function i2cSensorIds(registry: DeviceRegistry): Set<string> {
   return new Set(registry.sensors.filter((s) => s.mode === "I2C").map((s) => s.id));
 }
 
+// Equipos que encienden las reglas que dependen de un sensor I2C: son los que
+// hay que apagar si ese sensor deja de responder.
+function actuatorsToStop(ir: IRProgram, i2cIds: Set<string>): string[] {
+  const ids = new Set<string>();
+  for (const block of ir.rules) {
+    const quadruples = ir.quadruples.slice(block.from, block.to + 1);
+    if (!quadruples.some((q) => q.arg1 !== null && i2cIds.has(q.arg1))) continue;
+    for (const q of quadruples) if (q.op === "ENCENDER" && q.arg1) ids.add(q.arg1);
+  }
+  return [...ids];
+}
+
 function quadrupleToCpp(q: Quadruple, i2cIds: Set<string>): string {
   switch (q.op) {
     case "<":
@@ -86,12 +98,16 @@ function readingToCpp(sensor: RegistrySensor, type: SensorValueType): string {
   return `  int lectura_${sensor.id} = map(analogRead(PIN_${sensor.id}), 0, 4095, ${sensor.min}, ${sensor.max}); // ${name} en ${unit}`;
 }
 
+// Lecturas fallidas seguidas antes de apagar los equipos que dependen del sensor.
+const MAX_FAILED_READINGS = 3;
+
 // Lectura directa del AHT20 (temperatura y humedad del aire) por I2C: sin
 // librerías que descargar y sin esperas infinitas si el sensor se desconecta.
 const AHT20_CODE = `
 #define AHT20_DIRECCION 0x38 // sensor de temperatura y humedad del aire
 float aht20_temperatura = 0;
 float aht20_humedad = 0;
+int aht20_fallos = 0; // lecturas fallidas seguidas
 
 void aht20_enviar(uint8_t a, uint8_t b, uint8_t c) {
   Wire.beginTransmission(AHT20_DIRECCION);
@@ -144,6 +160,7 @@ export function irToCpp(ir: IRProgram, registry: DeviceRegistry): string {
   const analogSensors = sensors.filter(({ def }) => def.mode === "ANALOG");
   const usesI2c = sensors.length > analogSensors.length;
   const i2cIds = i2cSensorIds(registry);
+  const toStop = actuatorsToStop(ir, i2cIds);
 
   const pinDefs = [
     ...analogSensors.map(({ def }) => `#define PIN_${def.id} ${def.pin} // ${commentSafe(def.label)}`),
@@ -162,7 +179,19 @@ export function irToCpp(ir: IRProgram, registry: DeviceRegistry): string {
       ? [
           "  // Si el sensor no responde, sus condiciones no se cumplen; las demás reglas siguen.",
           "  bool aht20_ok = aht20_leer();",
-          '  if (!aht20_ok) Serial.println("Sin respuesta del sensor de temperatura y humedad del aire");',
+          "  if (aht20_ok) {",
+          "    aht20_fallos = 0;",
+          "  } else {",
+          '    Serial.println("Sin respuesta del sensor de temperatura y humedad del aire");',
+          "    aht20_fallos++;",
+          ...(toStop.length > 0
+            ? [
+                `    if (aht20_fallos == ${MAX_FAILED_READINGS}) { // ya no es una falla momentánea: se apaga lo que dependía de él`,
+                ...toStop.map((id) => `      digitalWrite(PIN_${id}, LOW);`),
+                "    }",
+              ]
+            : []),
+          "  }",
         ]
       : []),
     ...sensors.map(({ def, type }) => readingToCpp(def, type)),

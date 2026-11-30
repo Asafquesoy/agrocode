@@ -32,7 +32,8 @@ function exclusivePinsInUse(device: Device): Set<number> {
 // Siguiente pin libre para un aparato nuevo, o null si ya no queda espacio.
 export function nextFreePin(device: Device, target: PinTarget): number | null {
   const { pool, shared } = poolFor(target);
-  if (shared) return I2C_PIN;
+  // Un AHT20 por placa: dos sensores del mismo tipo I2C leerían el mismo valor.
+  if (shared) return target.role === "SENSOR" && device.sensors.some((s) => s.kind === target.kind) ? null : I2C_PIN;
   const used = exclusivePinsInUse(device);
   return pool.find((p) => !used.has(p)) ?? null;
 }

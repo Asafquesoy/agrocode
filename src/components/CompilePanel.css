@@ -1,4 +1,4 @@
-/* Pestaña C++: compilar con arduino-cli (Fase 2) */
+/* Pestaña C++: compilar y subir con arduino-cli (fases 2 y 3) */
 .compile-panel {
   border-bottom: 1px solid var(--color-border);
   background: var(--color-card);
@@ -21,6 +21,20 @@
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* Con el ESP32 listo, la acción principal es subir. */
+.compile-panel__button--secondary {
+  border-color: var(--color-border);
+  background: transparent;
+  color: var(--color-accent);
+}
+
+.compile-panel__boot {
+  margin: 0;
+  padding: 0 0.75rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
 }
 
 .compile-panel__button:disabled {

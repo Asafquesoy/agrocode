@@ -3,7 +3,7 @@
 Fuente de verdad de las fases de desarrollo, pensadas para implementarse por partes en sesiones
 distintas. Lo que queda deliberadamente fuera de alcance está en «Decisiones fijas».
 
-**Fase actual: 2 (completada) → siguiente: Fase 3** (después 8 y al final 6)
+**Fase actual: 3 (completada) → siguiente: Fase 8** (y al final la 6)
 
 Decisiones fijas (no re-litigar):
 - Stack: **Tauri 2 + React 19 + TypeScript**, no Flutter (el PDF fuente sugiere Flutter/Dart, pero se
@@ -28,8 +28,10 @@ Decisiones fijas (no re-litigar):
       (`src-tauri/src/compilador.rs`), streaming por eventos `compilacion-*`, panel
       `CompilePanel.tsx` en la pestaña C++. Incluye la lectura real del AHT20 (temperatura y humedad
       del aire) en el C++ generado. No requiere ESP32 (`arduino-cli compile` sin placa).
-- [ ] **Fase 3 — Detección de puerto y flasheo.** Crate `serialport`, comandos `listar_puertos`/`subir`,
-      selector de puerto + indicador "ESP32 Conectado (COMx)". **Requiere ESP32 físico.**
+- [x] **Fase 3 — Detección de puerto y flasheo.** Comandos `detectar_placas`/`subir` vía `arduino-cli`
+      (sin crate `serialport`), botón "Subir al ESP32", indicador "ESP32 conectado" y guía del botón
+      BOOT. El puerto es automático: el agricultor no lo ve ni lo elige. Probada con el ESP32 físico
+      el 2026-11-29.
 - [x] **Fase 4 — Registro dinámico de cultivo, sensores y actuadores.** Reemplazar los catálogos fijos
       `CROPS`/`SENSORS`/`ACTUATORS` de `catalog.ts` por entidades que el usuario crea, edita y
       elimina desde la UI: nombre libre de cultivo/proceso, alta de sensores y actuadores con sus
