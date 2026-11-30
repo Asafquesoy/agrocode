@@ -39,11 +39,27 @@ src-tauri/gen/schemas
 # Documentos
 *.pdf
 *.docx
+*.pptx
+*.xlsx
+~$*
 
 # Material del equipo (informes, presupuestos, guiones, iRing): no se sube al repositorio
 documentos/
 iRing/
 
-# Pruebas con Playwright (capturas y registros): no se suben
+# Pruebas (Playwright, cobertura) y capturas de pantalla: no se suben
 .playwright-mcp/
+playwright-report/
+test-results/
+coverage/
+Captura de pantalla*.png
 
+# Paquetes e instaladores generados
+*.zip
+*.msi
+*.exe
+
+# Archivos locales de Claude Code
+.claude/settings.local.json
+.superpowers/
+docs/superpowers/
