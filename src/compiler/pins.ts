@@ -8,8 +8,9 @@ import type { Device } from "./device.ts";
 export const ANALOG_PINS = [34, 35, 32, 33, 36, 39];
 // Sin pines de arranque (0, 2, 5, 12, 15) ni de flash.
 export const OUTPUT_PINS = [26, 27, 14, 25, 13, 23, 19, 18, 17, 16];
-// Bus I2C compartido: varios sensores I2C conviven en el mismo pin SDA.
+// Bus I2C compartido: SDA (21) y reloj SCL (22), el mismo para todos los sensores I2C.
 export const I2C_PIN = 21;
+export const I2C_SCL_PIN = 22;
 
 export type PinTarget = { role: "SENSOR"; kind: SensorKindId } | { role: "ACTUADOR" };
 

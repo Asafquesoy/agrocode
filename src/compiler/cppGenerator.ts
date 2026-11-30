@@ -6,8 +6,7 @@ import type { Program } from "./ast.ts";
 import type { DeviceRegistry, RegistrySensor } from "./device.ts";
 import type { SensorValueType } from "./inferTypes.ts";
 import { generateIntermediateCode, type IRProgram, type IRRuleBlock, type Quadruple } from "./intermediateCode.ts";
-
-const C_TYPES: Record<SensorValueType, string> = { ENTERO: "int", DECIMAL: "float", BOOLEANO: "bool" };
+import { I2C_PIN, I2C_SCL_PIN } from "./pins.ts";
 
 // Los nombres los escribe el agricultor: nunca pueden romper una línea de comentario.
 function commentSafe(text: string): string {
@@ -18,14 +17,21 @@ function cppOperator(op: string): string {
   return op === "=" ? "==" : op;
 }
 
-function quadrupleToCpp(q: Quadruple): string {
+// Ids de los sensores I2C: sus comparaciones solo valen si el AHT20 respondió.
+function i2cSensorIds(registry: DeviceRegistry): Set<string> {
+  return new Set(registry.sensors.filter((s) => s.mode === "I2C").map((s) => s.id));
+}
+
+function quadrupleToCpp(q: Quadruple, i2cIds: Set<string>): string {
   switch (q.op) {
     case "<":
     case ">":
     case "=":
     case "<=":
-    case ">=":
-      return `  bool ${q.result} = lectura_${q.arg1} ${cppOperator(q.op)} ${q.arg2};`;
+    case ">=": {
+      const guard = q.arg1 !== null && i2cIds.has(q.arg1) ? "aht20_ok && " : "";
+      return `  bool ${q.result} = ${guard}lectura_${q.arg1} ${cppOperator(q.op)} ${q.arg2};`;
+    }
     case "Y":
       return `  bool ${q.result} = ${q.arg1} && ${q.arg2};`;
     case "O":
@@ -46,13 +52,13 @@ function quadrupleToCpp(q: Quadruple): string {
   }
 }
 
-function ruleToCpp(ir: IRProgram, block: IRRuleBlock): string {
+function ruleToCpp(ir: IRProgram, block: IRRuleBlock, i2cIds: Set<string>): string {
   const windowComment = block.timeWindow
     ? ` // válida entre ${block.timeWindow.from} y ${block.timeWindow.to}`
     : "";
   const body = ir.quadruples
     .slice(block.from, block.to + 1)
-    .map(quadrupleToCpp)
+    .map((q) => quadrupleToCpp(q, i2cIds))
     .join("\n");
   return `  // Regla: ${commentSafe(block.name)}${windowComment}\n${body}`;
 }
@@ -64,7 +70,10 @@ function ruleToCpp(ir: IRProgram, block: IRRuleBlock): string {
 function readingToCpp(sensor: RegistrySensor, type: SensorValueType): string {
   const name = commentSafe(sensor.label);
   if (sensor.mode === "I2C") {
-    return `  ${C_TYPES[type]} lectura_${sensor.id} = leer_${sensor.id}(); // ${name} — implementar lectura I2C`;
+    // El AHT20 siempre da un número (nunca 0/1): "= 0" o "= 1" se comparan como entero.
+    const raw = sensor.kind === "AIR_HUMIDITY" ? "aht20_humedad" : "aht20_temperatura";
+    const value = type === "DECIMAL" ? `float lectura_${sensor.id} = ${raw}` : `int lectura_${sensor.id} = (int)round(${raw})`;
+    return `  ${value}; // ${name} en ${sensor.unit}`;
   }
   const unit = sensor.unit || "%";
   if (type === "BOOLEANO") {
@@ -76,6 +85,41 @@ function readingToCpp(sensor: RegistrySensor, type: SensorValueType): string {
   }
   return `  int lectura_${sensor.id} = map(analogRead(PIN_${sensor.id}), 0, 4095, ${sensor.min}, ${sensor.max}); // ${name} en ${unit}`;
 }
+
+// Lectura directa del AHT20 (temperatura y humedad del aire) por I2C: sin
+// librerías que descargar y sin esperas infinitas si el sensor se desconecta.
+const AHT20_CODE = `
+#define AHT20_DIRECCION 0x38 // sensor de temperatura y humedad del aire
+float aht20_temperatura = 0;
+float aht20_humedad = 0;
+
+void aht20_enviar(uint8_t a, uint8_t b, uint8_t c) {
+  Wire.beginTransmission(AHT20_DIRECCION);
+  Wire.write(a);
+  Wire.write(b);
+  Wire.write(c);
+  Wire.endTransmission();
+}
+
+// Devuelve false si el sensor no responde o su medición no está lista.
+bool aht20_leer() {
+  aht20_enviar(0xAC, 0x33, 0x00); // pide una medición
+  delay(80);
+  uint8_t d[6];
+  if (Wire.requestFrom(AHT20_DIRECCION, 6) != 6) return false;
+  for (int i = 0; i < 6; i++) d[i] = Wire.read();
+  if (d[0] & 0x80) return false; // sigue midiendo
+  if (!(d[0] & 0x08)) { // falta calibrarlo: queda listo para el siguiente ciclo
+    aht20_enviar(0xBE, 0x08, 0x00);
+    return false;
+  }
+  uint32_t h = ((uint32_t)d[1] << 12) | ((uint32_t)d[2] << 4) | (d[3] >> 4);
+  uint32_t t = (((uint32_t)d[3] & 0x0F) << 16) | ((uint32_t)d[4] << 8) | d[5];
+  aht20_humedad = h * 100.0 / 1048576.0;
+  aht20_temperatura = t * 200.0 / 1048576.0 - 50.0;
+  return true;
+}
+`;
 
 export function irToCpp(ir: IRProgram, registry: DeviceRegistry): string {
   // Sensores en uso (y su tipo inferido) salen de los LEER del IR; así no se
@@ -97,30 +141,43 @@ export function irToCpp(ir: IRProgram, registry: DeviceRegistry): string {
     .map((id) => registry.actuators.find((a) => a.id === id))
     .filter((a) => a !== undefined);
 
+  const analogSensors = sensors.filter(({ def }) => def.mode === "ANALOG");
+  const usesI2c = sensors.length > analogSensors.length;
+  const i2cIds = i2cSensorIds(registry);
+
   const pinDefs = [
-    ...sensors.map(({ def }) => `#define PIN_${def.id} ${def.pin} // ${commentSafe(def.label)}`),
+    ...analogSensors.map(({ def }) => `#define PIN_${def.id} ${def.pin} // ${commentSafe(def.label)}`),
     ...actuators.map((a) => `#define PIN_${a.id} ${a.pin} // ${commentSafe(a.label)}`),
   ].join("\n");
 
-  const actuatorSetup = actuators.map((a) => `  pinMode(PIN_${a.id}, OUTPUT);`).join("\n");
-  const sensorSetup = sensors
-    .map(({ def }) => (def.mode === "ANALOG" ? `  pinMode(PIN_${def.id}, INPUT);` : `  // ${def.id}: inicializar sensor I2C`))
-    .join("\n");
+  const setup = [
+    "  Serial.begin(115200);",
+    ...actuators.map((a) => `  pinMode(PIN_${a.id}, OUTPUT);`),
+    ...analogSensors.map(({ def }) => `  pinMode(PIN_${def.id}, INPUT);`),
+    ...(usesI2c ? [`  Wire.begin(${I2C_PIN}, ${I2C_SCL_PIN}); // bus I2C: SDA, SCL`] : []),
+  ].join("\n");
 
-  const readings = sensors.map(({ def, type }) => readingToCpp(def, type)).join("\n");
+  const readings = [
+    ...(usesI2c
+      ? [
+          "  // Si el sensor no responde, sus condiciones no se cumplen; las demás reglas siguen.",
+          "  bool aht20_ok = aht20_leer();",
+          '  if (!aht20_ok) Serial.println("Sin respuesta del sensor de temperatura y humedad del aire");',
+        ]
+      : []),
+    ...sensors.map(({ def, type }) => readingToCpp(def, type)),
+  ].join("\n");
 
-  const rules = ir.rules.map((b) => ruleToCpp(ir, b)).join("\n\n");
+  const rules = ir.rules.map((b) => ruleToCpp(ir, b, i2cIds)).join("\n\n");
 
   return `// Generado por Agrocode a partir de las reglas del agricultor.
 // Cultivo: ${commentSafe(registry.cropLabel)}
 // NO editar a mano: los cambios se pierden al recompilar desde la app.
-
+${usesI2c ? "\n#include <Wire.h>\n" : ""}
 ${pinDefs}
-
+${usesI2c ? AHT20_CODE : ""}
 void setup() {
-  Serial.begin(115200);
-${actuatorSetup}
-${sensorSetup}
+${setup}
 }
 
 void loop() {

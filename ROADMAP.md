@@ -3,12 +3,12 @@
 Fuente de verdad de las fases de desarrollo, pensadas para implementarse por partes en sesiones
 distintas. Lo que queda deliberadamente fuera de alcance está en «Decisiones fijas».
 
-**Fase actual: 5 (completada) → siguiente: Fase 2** (orden acordado: 1 → 4 → 5; la Fase 2 después)
+**Fase actual: 2 (completada) → siguiente: Fase 3** (después 8 y al final 6)
 
 Decisiones fijas (no re-litigar):
 - Stack: **Tauri 2 + React 19 + TypeScript**, no Flutter (el PDF fuente sugiere Flutter/Dart, pero se
   evaluó y se descartó — ver CLAUDE.md).
-- A fecha 2026-09-09 **no hay ESP32 físico disponible**; las fases que lo requieren están marcadas.
+- Desde 2026-10-15 **hay un ESP32 físico** con un AHT20 para probar; no tiene reloj RTC (Fase 6).
 - Propuestas alternativas de UI (Blockly, Tarjetas) fueron eliminadas — solo queda "Receta".
 - A fecha 2026-09-09 se decidió reemplazar el catálogo fijo de cultivos/sensores/actuadores por
   registro libre del usuario y agregar persistencia de configuraciones de dispositivo. El descubrimiento automático de sensores por hardware y el monitor en vivo por
@@ -22,9 +22,12 @@ Decisiones fijas (no re-litigar):
       quitar dependencia `blockly` y scripts de Playwright muertos, actualizar README/CLAUDE.md.
 - [x] **Fase 1 — Exportar el sketch a disco.** `tauri-plugin-fs` + `tauri-plugin-dialog`, botón
       "Guardar .ino" y "Copiar" en `OutputPanel.tsx`. No requiere ESP32.
-- [ ] **Fase 2 — Motor de compilación (`arduino-cli` en segundo plano).** Sidecar de `arduino-cli`,
-      comandos Rust `verificar_entorno`/`instalar_core`/`compilar`, streaming de progreso por eventos
-      de Tauri, panel de compilación en React. No requiere ESP32 (`arduino-cli compile` sin placa).
+- [x] **Fase 2 — Motor de compilación (`arduino-cli` en segundo plano).** `arduino-cli` se descarga
+      solo la primera vez (no es sidecar: no infla el instalador ni git) a la carpeta de datos de la
+      app (`arduino/`); comandos Rust `verificar_entorno`/`preparar_entorno`/`compilar`
+      (`src-tauri/src/compilador.rs`), streaming por eventos `compilacion-*`, panel
+      `CompilePanel.tsx` en la pestaña C++. Incluye la lectura real del AHT20 (temperatura y humedad
+      del aire) en el C++ generado. No requiere ESP32 (`arduino-cli compile` sin placa).
 - [ ] **Fase 3 — Detección de puerto y flasheo.** Crate `serialport`, comandos `listar_puertos`/`subir`,
       selector de puerto + indicador "ESP32 Conectado (COMx)". **Requiere ESP32 físico.**
 - [x] **Fase 4 — Registro dinámico de cultivo, sensores y actuadores.** Reemplazar los catálogos fijos
@@ -56,8 +59,3 @@ Decisiones fijas (no re-litigar):
       construye `Logical` (Y/O) con comparaciones contra un `Literal`; la limitación de `editableValue`/`withUpdatedValue` en
       `RecipeEditor.tsx` (solo recorren la rama izquierda de `Logical` y solo editan un `Literal`)
       sigue en pie para esas reglas nuevas.
-
-Detalle completo de cada fase (archivos concretos a tocar, comandos exactos) en el plan de la sesión
-que originó este roadmap: `C:\Users\omara\.claude\plans\la-propuesta-ganadora-es-curried-pebble.md`.
-Ese plan describe el alcance previo (catálogo fijo); las Fases 4, 5 y 7 son adiciones posteriores al
-plan original y aún no tienen detalle de implementación por archivo.
