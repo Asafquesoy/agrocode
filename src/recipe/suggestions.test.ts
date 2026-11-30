@@ -5,6 +5,7 @@ import { generateCpp } from "../compiler/cppGenerator";
 import { ruleToText } from "../compiler/printer";
 import { blockingErrors, checkProgram } from "../compiler/typeChecker";
 import { canEditInWizard } from "./RuleWizard";
+import { neverTurnedOff } from "./ruleControls";
 import { pendingSuggestions, suggestedRules, withSuggestion } from "./suggestions";
 
 const base: Device = {
@@ -48,6 +49,7 @@ describe("reglas sugeridas", () => {
     const program = deviceToProgram(device);
     expect(blockingErrors(checkProgram(program, registry))).toEqual([]);
     expect(device.rules.every((r) => canEditInWizard(r, registry))).toBe(true);
+    expect(neverTurnedOff(device.rules)).toEqual([]);
     expect(generateCpp(program, registry)).toContain("bool lectura_LLUVIA");
   });
 });

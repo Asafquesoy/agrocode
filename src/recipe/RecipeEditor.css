@@ -228,10 +228,64 @@
   background: var(--color-error-bg);
 }
 
+/* Una condición de la regla: qué mide y su control. */
+.recipe-editor__condition-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .recipe-editor__rule-body {
   display: flex;
   align-items: center;
   gap: 0.9rem;
+  min-height: 44px;
+}
+
+/* Llueve / No llueve */
+.recipe-editor__toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.recipe-editor__toggle button {
+  height: 30px;
+  padding: 0 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.recipe-editor__toggle button.selected {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 500;
+}
+
+/* Aviso: equipos que ninguna regla apaga. */
+.recipe-editor__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-warning);
+}
+
+.recipe-editor__notice svg {
+  flex: none;
+  margin-top: 3px;
 }
 
 .recipe-editor__value {

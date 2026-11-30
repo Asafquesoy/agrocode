@@ -16,6 +16,7 @@ import {
   actuatorRef,
 } from "../compiler/ast";
 import { blockingErrors, checkProgram } from "../compiler/typeChecker";
+import { describeExpr, isRainComparison, operatorText, rainText } from "./ruleControls";
 import {
   ACTUATOR_KIND_ICONS,
   CheckIcon,
@@ -83,10 +84,12 @@ function otherSensorThan(registry: DeviceRegistry, sensorId: string): string {
 
 function initialCondition(registry: DeviceRegistry, sensorId?: string): ConditionState {
   const sensor = registry.sensors.find((s) => s.id === sensorId) ?? registry.sensors[0];
-  const start = sensor ? clamp(30, sensor.min, sensor.max) : 30;
+  // Un sensor de lluvia arranca en "llueve" (= 1); los demás, en "baja de 30".
+  const rain = sensor?.kind === "RAIN";
+  const start = rain ? 1 : sensor ? clamp(30, sensor.min, sensor.max) : 30;
   return {
     sensor: sensor?.id ?? "",
-    operator: "<",
+    operator: rain ? "=" : "<",
     mode: "INTEGER",
     integerValue: start,
     decimalValue: start,
@@ -179,10 +182,6 @@ function buildComparison(c: ConditionState): Comparison {
   return comparisonWith(c.sensor, c.operator, actuatorRef(c.otherActuator));
 }
 
-function operatorText(op: RelationalOperator): string {
-  return op === "<" ? "baja de" : op === ">" ? "sube de" : "es igual a";
-}
-
 // Lo que va después de "baja de / sube de": el número con su unidad, o el
 // nombre de la otra medición o del equipo.
 function comparedWithText(c: ConditionState, registry: DeviceRegistry): string {
@@ -192,11 +191,9 @@ function comparedWithText(c: ConditionState, registry: DeviceRegistry): string {
   return `${c.mode === "INTEGER" ? c.integerValue : c.decimalValue}${unit}`;
 }
 
-function describeCondition(c: ConditionState, registry: DeviceRegistry): string {
-  const sensor = registry.sensors.find((s) => s.id === c.sensor);
-  const name = sensor?.label.toLowerCase() ?? c.sensor;
-  const target = comparedWithText(c, registry);
-  return `${name} ${operatorText(c.operator)} ${c.mode === "SENSOR" || c.mode === "ACTUATOR" ? target.toLowerCase() : target}`;
+// ¿La condición se muestra como "llueve / no llueve"?
+function isRain(c: ConditionState, registry: DeviceRegistry): boolean {
+  return isRainComparison(buildComparison(c), registry);
 }
 
 // Los operadores que ofrece el asistente, en el orden del menú.
@@ -391,6 +388,7 @@ function ConditionSelector({
   onChange: (c: ConditionState) => void;
 }) {
   const selectedSensor = registry.sensors.find((s) => s.id === condition.sensor) ?? registry.sensors[0];
+  const rain = isRain(condition, registry);
   const min = selectedSensor.min;
   const max = selectedSensor.max;
   const fill = max > min ? ((clamp(condition.integerValue, min, max) - min) / (max - min)) * 100 : 0;
@@ -410,6 +408,11 @@ function ConditionSelector({
           onChange={(id) => {
             const s = registry.sensors.find((x) => x.id === id);
             if (!s) return;
+            // Entre lluvia y los demás sensores no se conserva el valor: no significa lo mismo.
+            if (s.kind === "RAIN" || selectedSensor.kind === "RAIN") {
+              onChange(initialCondition(registry, s.id));
+              return;
+            }
             onChange({
               ...condition,
               sensor: s.id,
@@ -419,31 +422,50 @@ function ConditionSelector({
             });
           }}
         />
-        <ChipSelect
-          label="Condición"
-          value={condition.operator}
-          options={OPERATORS.map((op) => ({ value: op, label: operatorText(op) }))}
-          onChange={(operator) => onChange({ ...condition, operator })}
-        />
+        {!rain && (
+          <ChipSelect
+            label="Condición"
+            value={condition.operator}
+            options={OPERATORS.map((op) => ({ value: op, label: operatorText(op) }))}
+            onChange={(operator) => onChange({ ...condition, operator })}
+          />
+        )}
       </div>
 
-      <div className="wizard__type">
-        <span>Comparar con</span>
-        <div className="wizard__segmented" role="group" aria-label="Comparar con">
-          {COMPARISON_MODES.map((m) => (
-            <button
-              key={m.id}
-              className={condition.mode === m.id ? "selected" : ""}
-              aria-pressed={condition.mode === m.id}
-              onClick={() => onChange({ ...condition, mode: m.id })}
-            >
-              {m.label}
-            </button>
-          ))}
+      {rain ? (
+        <div className="wizard__type">
+          <div className="wizard__segmented" role="group" aria-label="Lluvia">
+            {[1, 0].map((value) => (
+              <button
+                key={value}
+                className={condition.integerValue === value ? "selected" : ""}
+                aria-pressed={condition.integerValue === value}
+                onClick={() => onChange({ ...condition, integerValue: value })}
+              >
+                {value === 1 ? "Llueve" : "No llueve"}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="wizard__type">
+          <span>Comparar con</span>
+          <div className="wizard__segmented" role="group" aria-label="Comparar con">
+            {COMPARISON_MODES.map((m) => (
+              <button
+                key={m.id}
+                className={condition.mode === m.id ? "selected" : ""}
+                aria-pressed={condition.mode === m.id}
+                onClick={() => onChange({ ...condition, mode: m.id })}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
-      {condition.mode === "INTEGER" && (
+      {condition.mode === "INTEGER" && !rain && (
         <div className="wizard__value-row">
           <input
             type="range"
@@ -523,8 +545,14 @@ function ConditionSummary({
   return (
     <button className="wizard__collapsed" onClick={onEdit} title="Editar esta condición">
       <span>
-        {sensor?.label ?? condition.sensor} {operatorText(condition.operator)}{" "}
-        <strong>{comparedWithText(condition, registry)}</strong>
+        {sensor?.label ?? condition.sensor}{" "}
+        {isRain(condition, registry) ? (
+          <strong>{rainText(condition.integerValue)}</strong>
+        ) : (
+          <>
+            {operatorText(condition.operator)} <strong>{comparedWithText(condition, registry)}</strong>
+          </>
+        )}
       </span>
       <EditIcon size={14} />
     </button>
@@ -600,10 +628,7 @@ export function RuleWizard({
       state.actionType === "STATE"
         ? stateAction(state.stateActionType, state.targetActuator)
         : waitAction(state.seconds);
-    const name = state.useSecondCondition
-      ? `${describeCondition(state.condition, registry)} ${state.logicalOperator === "Y" ? "y" : "o"} ${describeCondition(state.condition2, registry)}`
-      : describeCondition(state.condition, registry);
-    return { id: "regla-candidata", name, condition, actions: [action] };
+    return { id: "regla-candidata", name: describeExpr(condition, registry), condition, actions: [action] };
   }, [state, registry]);
 
   // Revisión en vivo con el analizador real (el mismo checkProgram que usa

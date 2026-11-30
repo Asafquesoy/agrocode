@@ -18,6 +18,7 @@ dist-ssr
 .idea
 .DS_Store
 Thumbs.db
+desktop.ini
 *.suo
 *.ntvs*
 *.njsproj
@@ -63,3 +64,11 @@ Captura de pantalla*.png
 .claude/settings.local.json
 .superpowers/
 docs/superpowers/
+
+# Programas exportados desde la app y copias de la memoria del ESP32
+*.ino
+*.bin
+
+# Temporales de Vite y vitest
+vite.config.*.timestamp-*
+.vitest/

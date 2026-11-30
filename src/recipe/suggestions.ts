@@ -8,6 +8,7 @@ import type { Device } from "../compiler/device";
 const MIN_MOISTURE = 30;
 const MAX_MOISTURE = 80;
 const HIGH_TEMPERATURE = 35;
+const NORMAL_TEMPERATURE = 33;
 
 const DRY_AND_NO_RAIN = "Regar cuando la tierra está seca y no llueve";
 
@@ -60,6 +61,12 @@ export function suggestedRules(device: Device): Rule[] {
       name: "Avisar cuando hace demasiado calor",
       condition: comparison(temperature.id, ">", HIGH_TEMPERATURE),
       actions: [stateAction("ENCENDER", alarm.id)],
+    });
+    rules.push({
+      id: `sug-calor-fin-${temperature.id}-${alarm.id}`,
+      name: "Quitar el aviso cuando baja el calor",
+      condition: comparison(temperature.id, "<", NORMAL_TEMPERATURE),
+      actions: [stateAction("APAGAR", alarm.id)],
     });
   }
 
