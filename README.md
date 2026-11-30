@@ -47,6 +47,7 @@ El instalador/ejecutable final queda en `src-tauri/target/release/bundle/`.
 - `npm run build` — compila el frontend (TypeScript + Vite).
 - `npm run doctor` — revisa que la PC tenga todo lo necesario, sin abrir la app.
 - `npm run tauri dev` — corre la app completa en modo desarrollo.
+- `npm test` — corre las pruebas del compilador.
 - `npm run tauri build` — genera el instalador/ejecutable de producción.
 
 ## Estructura del proyecto
@@ -60,9 +61,8 @@ El instalador/ejecutable final queda en `src-tauri/target/release/bundle/`.
 - `public/` — archivos estáticos.
 - `dist/` — salida del build del frontend (generada, no versionar).
 
-Ver `ROADMAP.md` para las fases de desarrollo (compilación/flasheo real vía `arduino-cli`, detección de
-puerto serial, etc.) y `CLAUDE.md` para una
-descripción más detallada de la arquitectura.
+Ver `ROADMAP.md` para las fases de desarrollo y `CLAUDE.md` para una descripción más detallada de la
+arquitectura.
 
 ## Demostrar el analizador semántico
 
