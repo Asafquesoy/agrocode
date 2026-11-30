@@ -1,0 +1,6 @@
+# Misma versión de Rust para todo el equipo (rustup la descarga solo).
+# Si se cambia, cambiar también RUST_VERSION en scripts/doctor.mjs y $RustVersion en scripts/preparar.ps1.
+[toolchain]
+channel = "1.95.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

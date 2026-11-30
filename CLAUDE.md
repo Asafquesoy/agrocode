@@ -12,7 +12,7 @@ Agrocode es un compilador visual para programar dispositivos ESP32 agrícolas. E
 
 Es una app de escritorio (Tauri + React + TypeScript), no una web app ni una CLI.
 
-La interfaz vive en `src/recipe/`: el usuario elige un cultivo, ajusta una receta pre-armada con sliders y agrega reglas con un asistente.
+La interfaz vive en `src/recipe/`: el usuario registra su cultivo, sensores y equipos, agrega reglas con un asistente y ajusta los umbrales con sliders.
 
 **Nota sobre estado actual vs. alcance objetivo:** el registro dinámico de cultivo, sensores y actuadores (Fase 4) ya está implementado: el agricultor los da de alta desde la UI (`src/recipe/DeviceSetup.tsx`) y el compilador trabaja contra ese registro (`device.ts`), no contra un catálogo fijo. La persistencia (Fase 5) también está hecha: cada dispositivo se guarda solo, con nombre propio, y reaparece en la lista inicial al abrir la app. El control remoto se descartó el 2026-10-18 (el lugar de instalación no tendrá internet confiable); ver `ROADMAP.md`.
 
@@ -29,11 +29,14 @@ Nota: el documento fuente "App para programar ESP32 agrícola.pdf" describe un s
 ```bash
 npm run dev          # solo frontend (Vite), sin ventana nativa — útil para iterar rápido en UI
 npm run build         # tsc (type-check) + vite build del frontend
-npm run tauri dev     # app completa (Rust + WebView) con hot-reload — requiere toolchain de Rust instalado
+npm run tauri dev     # app completa (Rust + WebView) con hot-reload — revisa el entorno antes de abrir
 npm run tauri build   # genera el instalador/ejecutable final en src-tauri/target/release/bundle/
+npm run doctor        # revisa el entorno de esta PC sin abrir la app
 ```
 
-No hay test runner ni linter configurados en `package.json`. El único chequeo automático disponible es el type-check de TypeScript (`tsc`, corre como parte de `npm run build`); ejecútalo directo con `npx tsc --noEmit` para validar tipos sin generar el bundle de Vite.
+`npm run tauri` pasa por `scripts/tauri.mjs`, que en `dev` y `build` revisa antes el entorno con `scripts/doctor.mjs` (Node, Rust MSVC, C++ Build Tools, WebView2, dependencias y puerto 5173; si las dependencias están atrasadas corre `npm ci`). Ninguno de los dos importa nada de `node_modules`. `Preparar.bat` → `scripts/preparar.ps1` instala con `winget` lo que falte en una PC nueva y compila de prueba; debe quedar en UTF-8 con BOM (Windows PowerShell 5.1). La versión de Rust está en `rust-toolchain.toml`, `doctor.mjs` y `preparar.ps1`: cambiar las tres juntas. Pruebas del doctor: `node --test scripts/doctor.selftest.mjs`.
+
+No hay test runner ni linter configurados en `package.json` para la app (las pruebas del doctor usan el de Node). El único chequeo automático del código de la app es el type-check de TypeScript (`tsc`, corre como parte de `npm run build`); ejecútalo directo con `npx tsc --noEmit` para validar tipos sin generar el bundle de Vite.
 
 ## Arquitectura
 
