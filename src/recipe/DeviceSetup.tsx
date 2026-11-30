@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ACTUATOR_KINDS, SENSOR_KINDS } from "../compiler/catalog";
+import { ACTUATOR_KINDS, SENSOR_KINDS, findSensorKind } from "../compiler/catalog";
 import {
   addActuator,
   addSensor,
@@ -129,9 +129,12 @@ export function DeviceSetup({
   function apparatusCard(role: Role, title: string, hint: string, kinds: KindOption[], items: AddedItem[]) {
     const isSensor = role === "SENSOR";
     const icons = isSensor ? SENSOR_KIND_ICONS : ACTUATOR_KIND_ICONS;
-    const full = isSensor
-      ? "Este dispositivo ya no tiene espacio para otro sensor de este tipo."
-      : "Este dispositivo ya no tiene espacio para otro equipo.";
+    const full = (kindId: string) => {
+      if (!isSensor) return "Este dispositivo ya no tiene espacio para otro equipo.";
+      return findSensorKind(kindId)?.mode === "I2C"
+        ? "Cada dispositivo puede tener un solo sensor de este tipo."
+        : "Este dispositivo ya no tiene espacio para otro sensor de este tipo.";
+    };
     const headingId = `device-setup-${isSensor ? "sensors" : "actuators"}`;
 
     return (
@@ -160,7 +163,7 @@ export function DeviceSetup({
                 <button
                   className="device-setup__add"
                   disabled={!k.available}
-                  title={k.available ? `Agregar ${k.label.toLowerCase()}` : full}
+                  title={k.available ? `Agregar ${k.label.toLowerCase()}` : full(k.id)}
                   aria-label={`Agregar ${k.label.toLowerCase()}`}
                   onClick={k.add}
                 >

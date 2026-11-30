@@ -8,8 +8,9 @@ import type { Device } from "./device.ts";
 export const ANALOG_PINS = [34, 35, 32, 33, 36, 39];
 // Sin pines de arranque (0, 2, 5, 12, 15) ni de flash.
 export const OUTPUT_PINS = [26, 27, 14, 25, 13, 23, 19, 18, 17, 16];
-// Bus I2C compartido: varios sensores I2C conviven en el mismo pin SDA.
+// Bus I2C compartido: SDA (21) y reloj SCL (22), el mismo para todos los sensores I2C.
 export const I2C_PIN = 21;
+export const I2C_SCL_PIN = 22;
 
 export type PinTarget = { role: "SENSOR"; kind: SensorKindId } | { role: "ACTUADOR" };
 
@@ -31,7 +32,8 @@ function exclusivePinsInUse(device: Device): Set<number> {
 // Siguiente pin libre para un aparato nuevo, o null si ya no queda espacio.
 export function nextFreePin(device: Device, target: PinTarget): number | null {
   const { pool, shared } = poolFor(target);
-  if (shared) return I2C_PIN;
+  // Un AHT20 por placa: dos sensores del mismo tipo I2C leerían el mismo valor.
+  if (shared) return target.role === "SENSOR" && device.sensors.some((s) => s.kind === target.kind) ? null : I2C_PIN;
   const used = exclusivePinsInUse(device);
   return pool.find((p) => !used.has(p)) ?? null;
 }

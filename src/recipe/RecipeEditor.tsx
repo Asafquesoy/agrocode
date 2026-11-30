@@ -1,37 +1,20 @@
 import { useMemo, useState } from "react";
-import type { Comparison, Expr, Rule } from "../compiler/ast";
+import type { Rule } from "../compiler/ast";
+import { generateCpp } from "../compiler/cppGenerator";
 import { deviceRegistry, deviceToProgram, type Device } from "../compiler/device";
 import type { StoredDevice } from "../compiler/deviceFile";
 import { blockingErrors, checkProgram } from "../compiler/typeChecker";
-import { pendingSuggestions } from "./suggestions";
+import { pendingSuggestions, withSuggestion } from "./suggestions";
+import { conditionList, neverTurnedOff, withThreshold } from "./ruleControls";
+import { ConditionControl } from "./ConditionControl";
 import { useAutosave } from "./useAutosave";
 import { RuleWizard, canEditInWizard } from "./RuleWizard";
 import { DeviceSetup } from "./DeviceSetup";
 import { Breadcrumb, SaveBadge } from "./PageHeader";
 import { OutputPanel } from "../components/OutputPanel";
+import { UploadBar } from "../components/UploadBar";
 import { EditIcon, PlusIcon, RemoveIcon, WarningIcon } from "../components/Icons";
 import "./RecipeEditor.css";
-
-// El slider siempre edita la primera comparación que aparezca en la regla.
-// Solo tiene sentido cuando el lado derecho es un Literal (un número); el AST
-// también admite referencias a otro SENSOR/ACTUADOR (ver ast.ts), que el
-// slider no sabe editar.
-function firstComparison(expr: Expr): Comparison {
-  return expr.kind === "Comparison" ? expr : firstComparison(expr.left);
-}
-
-function editableValue(expr: Expr): number {
-  const c = firstComparison(expr);
-  return c.right.kind === "Literal" ? c.right.value : 0;
-}
-
-function withUpdatedValue(expr: Expr, value: number): Expr {
-  if (expr.kind === "Comparison") {
-    if (expr.right.kind !== "Literal") return expr;
-    return { ...expr, right: { ...expr.right, value } };
-  }
-  return { ...expr, left: withUpdatedValue(expr.left, value) };
-}
 
 type View = "SETUP" | "RULES";
 
@@ -60,16 +43,26 @@ export function RecipeEditor({ stored, onBack }: { stored: StoredDevice; onBack:
     [program, registry]
   );
 
+  // Por qué todavía no se puede subir (null = ya se puede) y el programa a subir.
+  const uploadBlocked =
+    device.rules.length === 0
+      ? "Agrega al menos una regla para poder subir el programa."
+      : rulesWithErrors.size > 0
+        ? "Corrige las reglas marcadas antes de subir el programa."
+        : null;
+  const cppCode = useMemo(() => (uploadBlocked ? "" : generateCpp(program, registry)), [uploadBlocked, program, registry]);
+
+  // Equipos que se quedarían encendidos, con el nombre que ve el agricultor.
+  const alwaysOn = neverTurnedOff(device.rules).flatMap((id) => device.actuators.filter((a) => a.id === id).map((a) => a.name));
+
   const canBuildRules = device.sensors.length > 0 && device.actuators.length > 0;
 
   function setRules(update: (rules: Rule[]) => Rule[]) {
     setDevice((prev) => ({ ...prev, rules: update(prev.rules) }));
   }
 
-  function adjustThreshold(ruleId: string, value: number) {
-    setRules((rules) =>
-      rules.map((r) => (r.id === ruleId ? { ...r, condition: withUpdatedValue(r.condition, value) } : r))
-    );
+  function adjustThreshold(ruleId: string, index: number, value: number) {
+    setRules((rules) => rules.map((r) => (r.id === ruleId ? withThreshold(r, index, value, registry) : r)));
   }
 
   function removeRule(ruleId: string) {
@@ -82,7 +75,7 @@ export function RecipeEditor({ stored, onBack }: { stored: StoredDevice; onBack:
   }
 
   function addSuggestion(rule: Rule) {
-    setRules((rules) => [...rules, rule]);
+    setDevice((prev) => withSuggestion(prev, rule));
   }
 
   // Se espera al guardado pendiente antes de volver, para que la lista ya
@@ -151,14 +144,6 @@ export function RecipeEditor({ stored, onBack }: { stored: StoredDevice; onBack:
         {device.rules.length > 0 && (
           <div className="recipe-editor__rules">
             {device.rules.map((rule, i) => {
-              const first = firstComparison(rule.condition);
-              const sensor = registry.sensors.find((s) => s.id === first.left.sensor);
-              const min = sensor?.min ?? 0;
-              const max = sensor?.max ?? 100;
-              const unit = sensor?.unit ?? "";
-              const raw = editableValue(rule.condition);
-              const value = Math.min(max, Math.max(min, raw));
-              const fill = max > min ? ((value - min) / (max - min)) * 100 : 0;
               const editable = canEditInWizard(rule, registry);
               const hasError = rulesWithErrors.has(rule.id);
               return (
@@ -183,24 +168,15 @@ export function RecipeEditor({ stored, onBack }: { stored: StoredDevice; onBack:
                       <RemoveIcon size={16} />
                     </button>
                   </div>
-                  {/* Sin número que ajustar (se compara con otra medición o un equipo) no hay slider. */}
-                  {first.right.kind === "Literal" && (
-                    <div className="recipe-editor__rule-body">
-                      <input
-                        type="range"
-                        min={min}
-                        max={max}
-                        value={value}
-                        className="recipe-editor__slider"
-                        style={{ "--fill": `${fill}%` } as React.CSSProperties}
-                        onChange={(e) => adjustThreshold(rule.id, Number(e.target.value))}
-                      />
-                      <span className="recipe-editor__value">
-                        {value}
-                        {unit}
-                      </span>
-                    </div>
-                  )}
+                  {conditionList(rule.condition).map(({ comparison, join }, index) => (
+                    <ConditionControl
+                      key={index}
+                      comparison={comparison}
+                      join={join}
+                      registry={registry}
+                      onChange={(value) => adjustThreshold(rule.id, index, value)}
+                    />
+                  ))}
                   {hasError && (
                     <p className="recipe-editor__rule-error">
                       <WarningIcon size={14} /> Error semántico: revísalo en la pestaña «Análisis».
@@ -210,6 +186,15 @@ export function RecipeEditor({ stored, onBack }: { stored: StoredDevice; onBack:
               );
             })}
           </div>
+        )}
+
+        {alwaysOn.length > 0 && (
+          <p className="recipe-editor__notice" role="status">
+            <WarningIcon size={16} />
+            <span>
+              Ninguna regla apaga: <strong>{alwaysOn.join(", ")}</strong>. Cuando se encienda, se quedará así. Agrega una regla que lo apague.
+            </span>
+          </p>
         )}
 
         {suggestions.length > 0 && (
@@ -238,6 +223,8 @@ export function RecipeEditor({ stored, onBack }: { stored: StoredDevice; onBack:
       </section>
 
       <OutputPanel program={device.rules.length > 0 ? program : null} registry={registry} />
+
+      <UploadBar code={cppCode} blocked={uploadBlocked} />
     </div>
   );
 }

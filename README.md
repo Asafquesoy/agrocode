@@ -2,8 +2,9 @@
 
 Aplicación de escritorio (Tauri + React + TypeScript) para programar dispositivos ESP32 agrícolas
 sin saber programar: el agricultor registra su cultivo, sus sensores y sus equipos, arma las reglas de
-riego y monitoreo con un asistente y ajusta los umbrales con sliders. La app genera el código C++ (`.ino`)
-para el ESP32 y guarda sola cada dispositivo.
+riego y monitoreo con un asistente y ajusta cada condición con su control. La app genera el código C++
+(`.ino`), lo compila, lo sube al ESP32 por USB y guarda sola cada dispositivo. No usa internet ni Wi-Fi para
+operar.
 
 ## Preparar una PC (Windows)
 
@@ -33,6 +34,18 @@ Antes de abrir la ventana revisa el entorno: si falta algo dice cómo resolverlo
 | Puerto 5173 ocupado | Cerrar la otra terminal donde corre Agrocode |
 | Smart App Control activo | Es solo un aviso; revisarlo si Windows bloquea la compilación |
 
+## Programar el ESP32
+
+1. La primera vez, abrir un dispositivo con al menos una regla y elegir **Descargar herramientas** en el pie de
+   la pantalla. Baja `arduino-cli` y el soporte de ESP32 (unos 2 GB de descarga y 6 GB en disco, con internet);
+   quedan en `%APPDATA%\com.omara.agrocode-app\arduino`.
+2. Conectar la placa con un cable USB **de datos**. Si la app no la detecta, instalar el controlador de su chip
+   USB (por ejemplo, CP210x de Silicon Labs).
+3. Mantener presionado **BOOT** en la placa, elegir **Subir al ESP32** y soltarlo cuando la app lo avise.
+
+La temperatura y la humedad del aire se leen de un sensor AHT20 por I2C (SDA 21, SCL 22). Antes de usarlo en un
+cultivo real, revisar `MEJORAS.md`: la lectura de los sensores de suelo y de lluvia depende del modelo.
+
 ## Compilar el ejecutable (build de producción)
 
 ```bash
@@ -47,21 +60,25 @@ El instalador/ejecutable final queda en `src-tauri/target/release/bundle/`.
 - `npm run build` — compila el frontend (TypeScript + Vite).
 - `npm run doctor` — revisa que la PC tenga todo lo necesario, sin abrir la app.
 - `npm run tauri dev` — corre la app completa en modo desarrollo.
+- `npm test` — corre las pruebas del compilador y de las reglas.
+- `npm run analyze -- examples/` — corre el analizador semántico por consola.
 - `npm run tauri build` — genera el instalador/ejecutable de producción.
 
 ## Estructura del proyecto
 
 - `src/` — código del frontend (React + TypeScript). El núcleo del compilador (AST, análisis de
   tipos, generación de C++) vive en `src/compiler/`, independiente de la UI. La interfaz
-  vive en `src/recipe/` y `src/components/`.
+  vive en `src/recipe/` y `src/components/`, y el guardado en `src/storage/`. Las pruebas (`*.test.ts`) están
+  junto al código.
 - `scripts/` — revisión del entorno (`doctor.mjs`, `tauri.mjs`), preparación de la PC (`preparar.ps1`) y el
   CLI del analizador (`analyze.ts`).
-- `src-tauri/` — backend nativo en Rust (ventana, plugins, configuración de Tauri).
+- `src-tauri/` — backend nativo en Rust: ventana, plugins y compilar/subir con `arduino-cli`
+  (`src-tauri/src/compilador.rs`).
+- `examples/` — programas `.agro` de ejemplo para el analizador.
 - `public/` — archivos estáticos.
 - `dist/` — salida del build del frontend (generada, no versionar).
 
-Ver `ROADMAP.md` para las fases de desarrollo (compilación/flasheo real vía `arduino-cli`, detección de
-puerto serial, etc.) y `CLAUDE.md` para una
+Ver `ROADMAP.md` para las fases de desarrollo, `MEJORAS.md` para las mejoras pendientes y `CLAUDE.md` para una
 descripción más detallada de la arquitectura.
 
 ## Demostrar el analizador semántico
@@ -81,4 +98,4 @@ recorrer de dos formas, ambas usando el mismo código:
 ## Notas
 
 - El identificador de la app es `com.omara.agrocode-app`.
-- Si `npm run tauri dev` dice que falta algo, ejecutar `Preparar.bat` (ver arriba). jajaja pau
+- Si `npm run tauri dev` dice que falta algo, ejecutar `Preparar.bat` (ver arriba).
