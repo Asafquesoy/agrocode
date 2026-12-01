@@ -1,6 +1,6 @@
-/* Panel "Código generado" (Figma N05): pestañas arriba, el contenido con su
-   propio scroll y una línea de estado del análisis abajo. Ocupa todo el alto
-   que le da la pantalla de reglas. */
+/* Panel "Código generado" (Figma N05 y N09–N12): pestañas arriba, el
+   contenido con su propio scroll y una línea de estado del análisis abajo.
+   Ocupa todo el alto que le da la pantalla de reglas. */
 .output-panel {
   min-width: 0;
   min-height: 0;
@@ -68,6 +68,7 @@
   background: var(--lime);
 }
 
+/* Contador de errores de "Análisis": gris sin errores, rojo sólido con ellos. */
 .output-panel__badge {
   display: inline-flex;
   align-items: center;
@@ -83,8 +84,12 @@
 }
 
 .output-panel__badge--error {
-  background: var(--color-error-bg);
-  color: var(--color-error);
+  background: var(--color-error);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .output-panel__badge--error {
+  color: #14211a;
 }
 
 .output-panel__content {
@@ -93,7 +98,7 @@
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   padding: 16px;
   color: var(--color-text);
 }
@@ -104,26 +109,41 @@
   font-size: 14px;
 }
 
-/* Bloque de código oscuro con números de línea (Lenguaje y C++). */
+/* Etiqueta de sección en mayúsculas ("Resultado del análisis", "Tipo de dato…"). */
+.output-panel__label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* --- Bloque de código oscuro con números de línea (Lenguaje y C++). Hace su
+   propio scroll y las líneas largas no se cortan: se desplaza a lo ancho. --- */
 .output-panel__code {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-height: 120px;
   margin: 0;
   padding: 14px 16px;
+  overflow: auto;
   border-radius: 10px;
   background: var(--code-bg);
   color: #dce8d3;
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 22px;
-  display: flex;
-  flex-direction: column;
+  font-variant-ligatures: none;
   scrollbar-color: #2c3d33 transparent;
 }
 
 .output-panel__line {
   display: flex;
   gap: 16px;
-  white-space: pre-wrap;
+  width: max-content;
+  min-width: 100%;
+  white-space: pre;
 }
 
 .output-panel__num {
@@ -136,8 +156,6 @@
 
 .output-panel__text {
   flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 /* Tokens del resaltado de sintaxis (ver CodeHighlight.tsx). */
@@ -154,102 +172,250 @@
 }
 
 .output-panel__code .tok-comment {
-  color: #7f9186;
-  font-style: italic;
+  color: #6f8577;
 }
 
-.output-panel__type-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* --- Análisis (Figma N09): tipos por sensor y una tarjeta por regla --- */
+.output-panel__inferred {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  font-family: var(--font-text);
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border-soft);
+  border-radius: 10px;
 }
 
-.output-panel__type-list li {
-  padding-left: 0.8rem;
-  border-left: 2px solid transparent;
-}
-
-.output-panel__type-list li.ok {
-  border-left-color: var(--color-accent);
-}
-
-.output-panel__type-list li.error {
-  border-left-color: var(--color-error);
-}
-
-.output-panel__diag-header {
+.output-panel__inferred ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.2rem;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.output-panel__diag-header strong {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
+.output-panel__inferred li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
   color: var(--color-text);
 }
 
-.output-panel__diag-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.05rem 0.45rem;
-  border-radius: var(--radius);
+.output-panel__inferred-type {
+  padding: 1px 6px;
+  border-radius: 999px;
   background: var(--color-accent-bg);
   color: var(--color-accent);
 }
 
-.output-panel__type-list li.error .output-panel__diag-label {
-  background: var(--color-error-bg);
-  color: var(--color-error);
-}
-
-.output-panel__type-list li.error ul {
-  color: var(--color-error);
-}
-
-.output-panel__blocked {
+.output-panel__diags {
   margin: 0;
   padding: 0;
-  font-size: 14px;
-  color: var(--color-error);
+  list-style: none;
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 10px;
 }
 
-/* Pestaña C++: barra de exportación (Guardar .ino / Copiar) */
+.output-panel__diag {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.output-panel__diag-label {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.output-panel__diag-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.output-panel__diag-text strong {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-heading);
+}
+
+.output-panel__diag--error {
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
+}
+
+.output-panel__diag--error .output-panel__diag-label {
+  background: var(--color-error);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .output-panel__diag--error .output-panel__diag-label {
+  color: #14211a;
+}
+
+.output-panel__diag-error {
+  color: var(--color-error);
+}
+
+.output-panel__diag--warning .output-panel__diag-label {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.output-panel__diag-warning {
+  color: var(--color-warning);
+}
+
+/* Aviso cuando hay errores y no se puede generar el código intermedio o el C++. */
+.output-panel__blocked {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-error);
+  background: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
+  border-radius: 10px;
+}
+
+.output-panel__blocked svg {
+  flex: none;
+}
+
+/* --- Código intermedio (Figma N10): tabla de cuádruplos. Los nombres largos
+   no se cortan: si no caben, la tabla se desplaza a lo ancho. --- */
+.output-panel__ir-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.output-panel__ir {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-ligatures: none;
+}
+
+.output-panel__ir th,
+.output-panel__ir td {
+  height: 27px;
+  padding: 0 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-soft);
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+.output-panel__ir th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 32px;
+  background: var(--color-surface-soft);
+  font-family: var(--font-text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.output-panel__ir-rule td {
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
+  font-family: var(--font-text);
+  font-weight: 500;
+}
+
+.output-panel__ir .output-panel__ir-index {
+  color: var(--color-text-muted);
+}
+
+.output-panel__ir .output-panel__ir-op {
+  color: var(--color-accent);
+}
+
+/* --- C++ (Figma N11): Guardar .ino en lima y Copiar en blanco --- */
 .output-panel__actions {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: var(--color-surface-soft);
-  border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius);
+  gap: 8px;
 }
 
-.output-panel__actions button {
+.output-panel__primary,
+.output-panel__secondary {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid var(--color-border);
+  gap: 8px;
+  height: 32px;
+  padding: 0 16px;
   border-radius: var(--radius);
-  background: transparent;
-  color: var(--color-accent);
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
   cursor: pointer;
 }
 
+.output-panel__primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+}
+
+.output-panel__primary:hover {
+  background: var(--color-primary-hover);
+}
+
+.output-panel__secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.output-panel__secondary:hover {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-bg);
+}
+
 .output-panel__notice {
-  font-size: 0.85rem;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--color-accent);
 }
 
@@ -257,28 +423,107 @@
   color: var(--color-error);
 }
 
-.output-panel__warnings {
-  margin-top: 0.35rem;
-  color: var(--color-warning);
-  opacity: 0.9;
-}
-
+/* --- Escribir (Figma N12): editor con números de línea y colores --- */
 .output-panel__write {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 12px;
 }
 
-.output-panel__textarea {
-  width: 100%;
-  resize: vertical;
+.output-panel__editor {
+  flex: none;
+  height: 250px;
+  display: flex;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1.5px solid var(--lime);
+  border-radius: 10px;
   font-family: var(--font-mono);
-  font-size: 0.83rem;
-  background: var(--color-card);
+  font-size: 13px;
+  line-height: 22px;
+  font-variant-ligatures: none;
+  tab-size: 2;
+}
+
+.output-panel__editor:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 25%, transparent);
+}
+
+.output-panel__editor-gutter {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 0 14px 16px;
+  overflow: hidden;
+  text-align: right;
+  color: var(--color-text-muted);
+  opacity: 0.6;
+  user-select: none;
+}
+
+.output-panel__editor-gutter span {
+  min-width: 2ch;
+}
+
+.output-panel__editor-area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* El texto coloreado y el textarea tienen exactamente la misma letra, relleno
+   y alto de línea para que el cursor caiga sobre su letra. */
+.output-panel__editor-highlight,
+.output-panel__editor-input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 14px 16px;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.output-panel__editor-highlight {
+  overflow: hidden;
+  pointer-events: none;
   color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: 0.7rem;
+}
+
+.output-panel__editor-input {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--color-heading);
+}
+
+.output-panel__editor-input::selection {
+  background: color-mix(in srgb, var(--lime) 35%, transparent);
+}
+
+.output-panel__editor .tok-keyword {
+  color: var(--color-accent);
+}
+
+.output-panel__editor .tok-number {
+  color: var(--color-warning);
+}
+
+.output-panel__editor .tok-ident {
+  color: var(--color-text);
+}
+
+.output-panel__editor .tok-comment {
+  color: var(--color-text-muted);
+  font-style: italic;
 }
 
 /* --- Pie del panel: estado del análisis, estilo compilador --- */
@@ -306,86 +551,13 @@
   font-weight: 500;
 }
 
+/* Con errores el pie se pinta de rojo suave (Figma N09). */
+.output-panel__footer--error {
+  background: var(--color-error-bg);
+  border-top-color: var(--color-error-border);
+}
+
 .output-panel__footer--error > svg,
 .output-panel__footer--error .output-panel__footer-status {
   color: var(--color-error);
-}
-
-/* Pestaña "Código intermedio": tabla de cuádruplos */
-.output-panel__ir-scroll {
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.output-panel__ir {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8rem;
-  font-family: var(--font-mono);
-}
-
-.output-panel__ir th,
-.output-panel__ir td {
-  text-align: left;
-  padding: 0.35rem 0.65rem;
-  border-bottom: 1px solid var(--color-border-soft);
-  white-space: nowrap;
-}
-
-.output-panel__ir th {
-  color: var(--color-text-muted);
-  font-family: var(--font-text);
-  font-size: 0.78rem;
-  background: var(--color-card);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.output-panel__ir-rule td {
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
-  font-family: var(--font-text);
-  font-weight: 700;
-}
-
-.output-panel__ir-index {
-  color: var(--color-text-muted);
-}
-
-.output-panel__ir-op {
-  color: var(--color-accent);
-  font-weight: 700;
-}
-
-/* Pestaña Análisis: tipo de dato inferido por sensor */
-.output-panel__inferred {
-  padding: 0.6rem 0.85rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
-  background: var(--color-card);
-}
-
-.output-panel__inferred-title {
-  margin: 0 0 0.35rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
-
-.output-panel__inferred ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.output-panel__inferred li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  font-size: 0.9rem;
-}
-
-.output-panel__inferred-type {
-  font-family: var(--font-mono);
-  color: var(--color-accent);
 }
