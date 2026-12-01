@@ -1,63 +1,17 @@
+/* Marco de la app: barra lateral oscura a la izquierda y el contenido, que
+   hace su propio scroll. La barra de título es la nativa de Windows. */
 .app {
   height: 100vh;
   width: 100%;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   overflow: hidden;
-}
-
-/* Barra superior: la marca y las secciones. Nada de eslóganes ni nombres de finca. */
-.app__bar {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  min-height: 73px;
-  padding: 0 var(--page-gutter);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.app__brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.app__logo {
-  width: 32px;
-  height: 32px;
-  display: block;
-  object-fit: contain;
-}
-
-.app__wordmark {
-  font-family: var(--font-display);
-  font-size: 22px;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  color: var(--color-heading);
-}
-
-.app__nav {
-  display: flex;
-  gap: 8px;
-}
-
-.app__nav-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: var(--radius);
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
-  font-size: 13px;
-  font-weight: 500;
 }
 
 .app__content {
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
+  background: var(--color-bg);
   color: var(--color-text);
 }

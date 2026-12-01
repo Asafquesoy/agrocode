@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Program } from "../compiler/ast";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Program, Rule } from "../compiler/ast";
 import { isBlocking } from "../compiler/errors";
 import { blockingErrors, checkProgram, type RuleCheckResult } from "../compiler/typeChecker";
-import { programToText } from "../compiler/printer";
+import { programToText, ruleToText } from "../compiler/printer";
 import { parseProgram } from "../compiler/parser";
 import { generateCpp } from "../compiler/cppGenerator";
 import { cell, generateIntermediateCode, type IRProgram } from "../compiler/intermediateCode";
 import type { DeviceRegistry } from "../compiler/device";
 import { inferSensorTypes } from "../compiler/inferTypes";
-import { CopyIcon, SaveIcon, WarningIcon } from "./Icons";
+import { CopyIcon, SaveIcon, VerifiedIcon, WarningIcon } from "./Icons";
 import { CppLine, LanguageLine } from "./CodeHighlight";
 import { copySketch, saveSketch } from "./exportSketch";
 import { CompilePanel } from "./CompilePanel";
@@ -16,55 +16,63 @@ import "./OutputPanel.css";
 
 type Tab = "language" | "types" | "ir" | "cpp" | "write";
 
-// Diagnóstico de una regla en el formato que pide la Actividad 5:
-// "Expresión válida / Tipos compatibles / Resultado: X" o
-// "ERROR SEMÁNTICO [categoría] — mensaje (regla aplicada)".
-function DiagnosticList({ results }: { results: RuleCheckResult[] }) {
+// Nombre con mayúscula inicial (los automáticos empiezan en minúscula); solo
+// para mostrarlo.
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const DECLARATIONS_ID = "(declaraciones)";
+
+// Título de cada resultado del analizador: "Regla 1 · nombre". `describe`
+// decide qué va después del número (el nombre de la regla, o su condición en
+// la pestaña Escribir, donde las reglas no tienen nombre propio).
+function diagnosticTitles(rules: Rule[], describe: (rule: Rule) => string): Map<string, string> {
+  const titles = new Map<string, string>([[DECLARATIONS_ID, "Declaraciones"]]);
+  rules.forEach((rule, i) => titles.set(rule.id, `Regla ${i + 1} · ${describe(rule)}`));
+  return titles;
+}
+
+// La condición de una regla tal como se escribe ("HUMEDAD_DEL_SUELO < 30").
+function conditionText(rule: Rule): string {
+  return ruleToText(rule).split("\n")[0].replace(/^SI\s+/, "");
+}
+
+// Diagnóstico de cada regla en el formato que pide la Actividad 5, en una
+// tarjeta (Figma N09): "Bien" con "Expresión válida. Tipos compatibles.
+// Resultado: X. Regla aplicada: …" o "Error" con "[categoría] — mensaje
+// (regla aplicada, línea)". Los avisos (no bloquean) van en ámbar.
+function DiagnosticList({ results, titles }: { results: RuleCheckResult[]; titles: Map<string, string> }) {
   return (
-    <ul className="output-panel__type-list">
+    <ul className="output-panel__diags">
       {results.map((r) => {
         const errors = r.errors.filter(isBlocking);
         const warnings = r.errors.filter((e) => !isBlocking(e));
+        const tone = errors.length ? "error" : warnings.length ? "warning" : "ok";
         return (
-          <li key={r.ruleId} className={errors.length ? "error" : "ok"}>
-            <div className="output-panel__diag-header">
-              <span className="output-panel__diag-label">{errors.length ? "Error" : "Bien"}</span>
-              <strong>{r.ruleId}</strong>
+          <li key={r.ruleId} className={`output-panel__diag output-panel__diag--${tone}`}>
+            <span className="output-panel__diag-label">{tone === "error" ? "Error" : tone === "warning" ? "Aviso" : "Bien"}</span>
+            <div className="output-panel__diag-text">
+              <strong>{titles.get(r.ruleId) ?? r.ruleId}</strong>
+              {errors.length === 0 && r.ruleId !== DECLARATIONS_ID && (
+                <span>
+                  Expresión válida. Tipos compatibles.
+                  {r.inferredType && <> Resultado: {r.inferredType}.</>}
+                  {r.appliedRules.length > 0 && <> Regla aplicada: {r.appliedRules.join(", ")}.</>}
+                </span>
+              )}
+              {errors.map((err, i) => (
+                <span key={i} className="output-panel__diag-error">
+                  [{err.category}] — {err.message} (regla {err.rule}
+                  {err.line ? `, línea ${err.line}` : ""})
+                </span>
+              ))}
+              {warnings.map((warning, i) => (
+                <span key={`w${i}`} className="output-panel__diag-warning">
+                  AVISO — {warning.message} (regla {warning.rule})
+                </span>
+              ))}
             </div>
-            {errors.length === 0 && (
-              <span>
-                Expresión válida. Tipos compatibles.
-                {r.inferredType && (
-                  <>
-                    {" "}
-                    Resultado: <strong>{r.inferredType}</strong>.
-                  </>
-                )}
-                {r.appliedRules.length > 0 && <> Regla aplicada: {r.appliedRules.join(", ")}.</>}
-              </span>
-            )}
-            {errors.length > 0 && (
-              <ul>
-                {errors.map((err, i) => (
-                  <li key={i}>
-                    <strong>[{err.category}]</strong> — {err.message}{" "}
-                    <em>
-                      (regla {err.rule}
-                      {err.line ? `, línea ${err.line}` : ""})
-                    </em>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {warnings.length > 0 && (
-              <ul className="output-panel__warnings">
-                {warnings.map((warning, i) => (
-                  <li key={i}>
-                    AVISO — {warning.message} <em>(regla {warning.rule})</em>
-                  </li>
-                ))}
-              </ul>
-            )}
           </li>
         );
       })}
@@ -96,12 +104,65 @@ function sampleText(registry: DeviceRegistry): string {
   return `CULTIVO ${registry.cropId};\nSENSOR ${sensor.id};\nACTUADOR ${actuator.id};\n\nSI ${sensor.id} < 30\n  ENCENDER ${actuator.id};`;
 }
 
+// Editor del lenguaje: un textarea transparente encima del mismo texto ya
+// coloreado (LanguageLine), con los números de línea a la izquierda. Los tres
+// se desplazan juntos.
+function CodeEditor({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+  const highlight = useRef<HTMLPreElement>(null);
+  const gutter = useRef<HTMLDivElement>(null);
+  const lines = value.split("\n");
+
+  function syncScroll(e: React.UIEvent<HTMLTextAreaElement>) {
+    const { scrollTop, scrollLeft } = e.currentTarget;
+    if (highlight.current) {
+      highlight.current.scrollTop = scrollTop;
+      highlight.current.scrollLeft = scrollLeft;
+    }
+    if (gutter.current) gutter.current.scrollTop = scrollTop;
+  }
+
+  return (
+    <div className="output-panel__editor">
+      <div className="output-panel__editor-gutter" ref={gutter} aria-hidden="true">
+        {lines.map((_, i) => (
+          <span key={i}>{i + 1}</span>
+        ))}
+      </div>
+      <div className="output-panel__editor-area">
+        <pre className="output-panel__editor-highlight" ref={highlight} aria-hidden="true">
+          {lines.map((line, i) => (
+            <span key={i}>
+              <LanguageLine text={line} />
+              {"\n"}
+            </span>
+          ))}
+          {" "}
+        </pre>
+        <textarea
+          className="output-panel__editor-input"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onScroll={syncScroll}
+          spellCheck={false}
+          wrap="off"
+          aria-label="Texto del lenguaje"
+        />
+      </div>
+    </div>
+  );
+}
+
 function WriteTab({ registry }: { registry: DeviceRegistry }) {
   const [text, setText] = useState(() => sampleText(registry));
 
   const result = useMemo(() => {
     try {
-      return { ok: true as const, results: checkProgram(parseProgram(text), registry) };
+      const parsed = parseProgram(text);
+      return {
+        ok: true as const,
+        results: checkProgram(parsed, registry),
+        titles: diagnosticTitles(parsed.rules, conditionText),
+      };
     } catch (e) {
       return { ok: false as const, message: (e as Error).message };
     }
@@ -109,19 +170,18 @@ function WriteTab({ registry }: { registry: DeviceRegistry }) {
 
   return (
     <div className="output-panel__write">
-      <textarea
-        className="output-panel__textarea"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        spellCheck={false}
-        rows={10}
-      />
+      <CodeEditor value={text} onChange={setText} />
+      <p className="output-panel__label">Resultado del análisis</p>
       {result.ok ? (
-        <DiagnosticList results={result.results} />
+        <DiagnosticList results={result.results} titles={result.titles} />
       ) : (
-        <p className="output-panel__blocked">
-          <WarningIcon size={16} /> {result.message}
-        </p>
+        <div className="output-panel__diag output-panel__diag--error" role="alert">
+          <span className="output-panel__diag-label">Error</span>
+          <div className="output-panel__diag-text">
+            <strong>No se pudo leer el texto</strong>
+            <span className="output-panel__diag-error">{result.message}</span>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -150,7 +210,7 @@ function QuadrupleTable({ ir }: { ir: IRProgram }) {
     rows.push(
       <tr key={`rule-${block.id}`} className="output-panel__ir-rule">
         <td colSpan={5}>
-          Regla: {block.name}
+          Regla: {capitalize(block.name)}
           {window}
         </td>
       </tr>
@@ -160,6 +220,13 @@ function QuadrupleTable({ ir }: { ir: IRProgram }) {
   return (
     <div className="output-panel__ir-scroll">
       <table className="output-panel__ir">
+        <colgroup>
+          <col style={{ width: 48 }} />
+          <col style={{ width: 116 }} />
+          <col />
+          <col style={{ width: 84 }} />
+          <col />
+        </colgroup>
         <thead>
           <tr>
             <th>#</th>
@@ -226,6 +293,10 @@ export function OutputPanel({ program, registry }: { program: Program | null; re
   }, [program, registry, hasErrors]);
 
   const appliedRules = useMemo(() => [...new Set(results.flatMap((r) => r.appliedRules))], [results]);
+  const titles = useMemo(
+    () => diagnosticTitles(program?.rules ?? [], (rule) => capitalize(rule.name)),
+    [program]
+  );
 
   const handleSave = async () => {
     if (!program) return;
@@ -258,7 +329,7 @@ export function OutputPanel({ program, registry }: { program: Program | null; re
           >
             {t.label}
             {t.id === "types" && program && (
-              <span className={`output-panel__badge ${hasErrors ? "output-panel__badge--error" : ""}`}>{errorCount}</span>
+              <span className={`output-panel__badge${hasErrors ? " output-panel__badge--error" : ""}`}>{errorCount}</span>
             )}
           </button>
         ))}
@@ -279,7 +350,7 @@ export function OutputPanel({ program, registry }: { program: Program | null; re
           <>
             {inferredTypes.size > 0 && (
               <div className="output-panel__inferred">
-                <p className="output-panel__inferred-title">Tipo de dato de cada sensor (según sus reglas)</p>
+                <p className="output-panel__label">Tipo de dato de cada sensor (según sus reglas)</p>
                 <ul>
                   {registry.sensors
                     .filter((s) => inferredTypes.has(s.id))
@@ -291,7 +362,7 @@ export function OutputPanel({ program, registry }: { program: Program | null; re
                 </ul>
               </div>
             )}
-            <DiagnosticList results={results} />
+            <DiagnosticList results={results} titles={titles} />
           </>
         )}
 
@@ -312,10 +383,10 @@ export function OutputPanel({ program, registry }: { program: Program | null; re
           ) : (
             <>
               <div className="output-panel__actions">
-                <button onClick={handleSave}>
+                <button className="output-panel__primary" onClick={handleSave}>
                   <SaveIcon size={16} /> Guardar .ino
                 </button>
-                <button onClick={handleCopy}>
+                <button className="output-panel__secondary" onClick={handleCopy}>
                   <CopyIcon size={16} /> Copiar
                 </button>
                 {exportNotice && (
@@ -337,11 +408,17 @@ export function OutputPanel({ program, registry }: { program: Program | null; re
 
       {program && (
         <div className={`output-panel__footer ${hasErrors ? "output-panel__footer--error" : ""}`}>
-          <span>{hasErrors ? `${errorCount} error${errorCount === 1 ? "" : "es"}` : "Sin errores"}</span>
+          {hasErrors ? <WarningIcon size={16} /> : <VerifiedIcon size={16} />}
+          <span className="output-panel__footer-status">
+            {hasErrors ? `${errorCount} error${errorCount === 1 ? "" : "es"}` : "Sin errores"}
+          </span>
           {appliedRules.length > 0 && (
-            <span>
-              reglas aplicadas: <span className="output-panel__footer-code">{appliedRules.join(" ")}</span>
-            </span>
+            <>
+              <span aria-hidden="true">·</span>
+              <span>
+                reglas aplicadas: <span className="output-panel__footer-code">{appliedRules.join(" ")}</span>
+              </span>
+            </>
           )}
         </div>
       )}

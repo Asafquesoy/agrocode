@@ -2,9 +2,11 @@
 .page-crumbs {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  font-size: 13px;
+  padding-bottom: 4px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--color-text-muted);
 }
 
@@ -18,8 +20,9 @@
   border: none;
   border-radius: 0;
   color: var(--color-accent);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
+  line-height: 16px;
 }
 
 .page-crumbs__back:hover {
@@ -44,10 +47,10 @@
 
 .page-heading h1 {
   margin: 0;
-  font-size: 30px;
-  font-weight: 400;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.3px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -56,6 +59,7 @@
 .page-heading p {
   margin: 0;
   font-size: 14px;
+  line-height: 20px;
   color: var(--color-text-muted);
 }
 
@@ -65,13 +69,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
-  padding: 0 10px;
+  padding: 4px 12px 4px 10px;
   border-radius: 999px;
   background: var(--color-accent-bg);
   color: var(--color-accent);
   font-size: 12px;
   font-weight: 500;
+  line-height: 16px;
   white-space: nowrap;
 }
 

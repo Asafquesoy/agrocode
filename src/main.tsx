@@ -4,6 +4,9 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./styles/base.css";
 import App from "./App";
+import { applySavedTheme } from "./components/useTheme";
+
+applySavedTheme();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

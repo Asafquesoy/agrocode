@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ACTUATOR_KINDS, SENSOR_KINDS, findSensorKind } from "../compiler/catalog";
 import {
   addActuator,
@@ -52,11 +52,15 @@ interface AddedItem {
   kind: string;
 }
 
-// Formulario de creación del dispositivo: el agricultor da nombre al
-// dispositivo, dice qué cultiva y da de alta sus sensores y equipos eligiendo
-// de qué tipo son; lo que agrega aparece debajo de su tipo para renombrarlo o
-// quitarlo. Nunca ve ni elige un pin: los asigna pins.ts y los conflictos se
-// corrigen solos.
+// "1 agregado", "2 agregados".
+function addedLabel(n: number): string {
+  return `${n} ${n === 1 ? "agregado" : "agregados"}`;
+}
+
+// Sensores y equipos (Figma N04): el agricultor da nombre al dispositivo, dice
+// qué cultiva y da de alta sus sensores y equipos eligiendo de qué tipo son; lo
+// que agrega aparece dentro de su tipo para renombrarlo o quitarlo. Nunca ve ni
+// elige un pin: los asigna pins.ts y los conflictos se corrigen solos.
 export function DeviceSetup({
   device,
   creating,
@@ -64,6 +68,7 @@ export function DeviceSetup({
   onChange,
   onBack,
   onDone,
+  continueRef,
 }: {
   device: Device;
   creating: boolean;
@@ -71,6 +76,8 @@ export function DeviceSetup({
   onChange: (device: Device) => void;
   onBack: () => void;
   onDone: () => void;
+  // Para que "Reglas y código" de la barra lateral haga lo mismo que "Continuar".
+  continueRef?: RefObject<(() => void) | null>;
 }) {
   // Quitar un aparato que usan reglas pide confirmación en línea (sin diálogos
   // del navegador) porque también se borran esas reglas.
@@ -110,6 +117,14 @@ export function DeviceSetup({
     onDone();
   }
 
+  useEffect(() => {
+    if (!continueRef) return;
+    continueRef.current = continueToRules;
+    return () => {
+      continueRef.current = null;
+    };
+  });
+
   const showCropError = cropMissing && device.crop.trim() === "";
 
   const sensorKinds: KindOption[] = SENSOR_KINDS.map((k) => ({
@@ -141,34 +156,33 @@ export function DeviceSetup({
       <section className="device-setup__card" aria-labelledby={headingId}>
         <div className="device-setup__card-head">
           <h2 id={headingId}>{title}</h2>
-          <span className="device-setup__count">
-            {items.length} {items.length === 1 ? "agregado" : "agregados"}
-          </span>
+          <p className="device-setup__card-hint">{hint}</p>
         </div>
-        <p className="device-setup__card-hint">{hint}</p>
 
         <ul className="device-setup__kinds">
           {kinds.map((k) => {
             const Icon = icons[k.id] ?? CropIcon;
             const added = items.filter((item) => item.kind === k.id);
             return (
-              <li key={k.id} className="device-setup__kind">
-                <span className="device-setup__kind-icon">
-                  <Icon size={20} />
-                </span>
-                <div className="device-setup__kind-text">
-                  <h3>{k.label}</h3>
-                  <p>{KIND_DESCRIPTIONS[k.id]}</p>
+              <li key={k.id} className={`device-setup__kind${added.length > 0 ? " device-setup__kind--added" : ""}`}>
+                <div className="device-setup__kind-row">
+                  <span className="device-setup__kind-icon">
+                    <Icon size={16} />
+                  </span>
+                  <span className="device-setup__kind-label" title={KIND_DESCRIPTIONS[k.id]}>
+                    {k.label}
+                  </span>
+                  {added.length > 0 && <span className="device-setup__kind-count">{addedLabel(added.length)}</span>}
+                  <button
+                    className="device-setup__add"
+                    disabled={!k.available}
+                    title={k.available ? `Agregar ${k.label.toLowerCase()}` : full(k.id)}
+                    aria-label={`Agregar ${k.label.toLowerCase()}`}
+                    onClick={k.add}
+                  >
+                    <PlusIcon size={16} />
+                  </button>
                 </div>
-                <button
-                  className="device-setup__add"
-                  disabled={!k.available}
-                  title={k.available ? `Agregar ${k.label.toLowerCase()}` : full(k.id)}
-                  aria-label={`Agregar ${k.label.toLowerCase()}`}
-                  onClick={k.add}
-                >
-                  <PlusIcon size={18} />
-                </button>
 
                 {added.length > 0 && (
                   <ul className="device-setup__items">
@@ -194,10 +208,16 @@ export function DeviceSetup({
                             <RemoveIcon size={16} />
                           </button>
                           {pendingRemoval?.id === item.id && (
-                            <div className="device-setup__confirm">
-                              También se {used === 1 ? "borrará 1 regla que lo usa" : `borrarán ${used} reglas que lo usan`}.
-                              <button onClick={() => confirmRemoval(role, item.id)}>Quitar de todos modos</button>
-                              <button onClick={() => setPendingRemoval(null)}>Cancelar</button>
+                            <div className="device-setup__confirm" role="alert">
+                              <p>
+                                También se {used === 1 ? "borrará 1 regla que lo usa" : `borrarán ${used} reglas que lo usan`}.
+                              </p>
+                              <div className="device-setup__confirm-actions">
+                                <button className="device-setup__confirm-remove" onClick={() => confirmRemoval(role, item.id)}>
+                                  Quitar de todos modos
+                                </button>
+                                <button onClick={() => setPendingRemoval(null)}>Cancelar</button>
+                              </div>
                             </div>
                           )}
                         </li>
@@ -215,77 +235,78 @@ export function DeviceSetup({
 
   return (
     <div className="device-setup">
-      <Breadcrumb current={creating ? "Crear dispositivo" : device.name.trim() || "Mi dispositivo"} onBack={onBack} />
-
-      <div className="page-heading">
-        <h1>{creating ? "Formulario de creación del dispositivo" : "Editar dispositivo"}</h1>
-        <p>Cuéntanos qué deseas controlar y agrega los sensores y equipos que cuidarán de tu cultivo.</p>
-      </div>
-
-      <section className="device-setup__card" aria-labelledby="device-setup-data">
-        <div className="device-setup__card-head">
-          <h2 id="device-setup-data">Datos del dispositivo</h2>
+      <div className="device-setup__scroll">
+        <div className="device-setup__top">
+          <div className="device-setup__titles">
+            <Breadcrumb current={creating ? "Crear dispositivo" : device.name.trim() || "Mi dispositivo"} onBack={onBack} />
+            <div className="page-heading">
+              <h1>{creating ? "Formulario de creación del dispositivo" : "Editar dispositivo"}</h1>
+              <p>Cuéntanos qué deseas controlar y agrega los sensores y equipos que cuidarán de tu cultivo.</p>
+            </div>
+          </div>
           <SaveBadge status={saveStatus} />
         </div>
-        <div className="device-setup__fields">
-          <div className="device-setup__field">
-            <label htmlFor="device-setup-name">Nombre del dispositivo</label>
-            <input
-              id="device-setup-name"
-              type="text"
-              value={device.name}
-              placeholder="Mi dispositivo"
-              aria-describedby="device-setup-name-help"
-              onChange={(e) => onChange({ ...device, name: e.target.value })}
-            />
-            <span id="device-setup-name-help" className="device-setup__help">
-              Elige un nombre para identificarlo fácilmente.
-            </span>
-          </div>
-          <div className="device-setup__field">
-            <label htmlFor="device-setup-crop">Cultivo o proceso que se desea controlar</label>
-            <input
-              id="device-setup-crop"
-              ref={cropInput}
-              type="text"
-              value={device.crop}
-              placeholder="Escribe tu cultivo o proceso agrícola"
-              aria-describedby="device-setup-crop-help"
-              aria-invalid={showCropError}
-              onChange={(e) => onChange({ ...device, crop: e.target.value })}
-            />
-            <span
-              id="device-setup-crop-help"
-              className={`device-setup__help${showCropError ? " device-setup__help--error" : ""}`}
-            >
-              {showCropError
-                ? "Escribe tu cultivo o proceso para continuar a tus reglas."
-                : "Ejemplos: caña de azúcar o invernadero de chile."}
-            </span>
-          </div>
-        </div>
-      </section>
 
-      <div className="device-setup__columns">
-        {apparatusCard("SENSOR", "Mis sensores", "Agrega lo que necesitas medir en tu cultivo.", sensorKinds, device.sensors)}
-        {apparatusCard(
-          "ACTUADOR",
-          "Mis equipos",
-          "Agrega los equipos que deseas activar o controlar.",
-          actuatorKinds,
-          device.actuators
-        )}
+        <section className="device-setup__card device-setup__data" aria-labelledby="device-setup-data">
+          <h2 id="device-setup-data">Datos del dispositivo</h2>
+          <div className="device-setup__fields">
+            <div className="device-setup__field">
+              <label htmlFor="device-setup-name">Nombre del dispositivo</label>
+              <input
+                id="device-setup-name"
+                type="text"
+                value={device.name}
+                placeholder="Mi dispositivo"
+                aria-describedby="device-setup-name-help"
+                onChange={(e) => onChange({ ...device, name: e.target.value })}
+              />
+              <span id="device-setup-name-help" className="device-setup__help">
+                Así lo verás en tu lista de dispositivos.
+              </span>
+            </div>
+            <div className="device-setup__field">
+              <label htmlFor="device-setup-crop">Cultivo o proceso que se desea controlar</label>
+              <input
+                id="device-setup-crop"
+                ref={cropInput}
+                type="text"
+                value={device.crop}
+                placeholder="Escribe tu cultivo o proceso agrícola"
+                aria-describedby="device-setup-crop-help"
+                aria-invalid={showCropError}
+                onChange={(e) => onChange({ ...device, crop: e.target.value })}
+              />
+              <span
+                id="device-setup-crop-help"
+                className={`device-setup__help${showCropError ? " device-setup__help--error" : ""}`}
+              >
+                {showCropError
+                  ? "Escribe tu cultivo o proceso para continuar a tus reglas."
+                  : "Ejemplos: caña de azúcar o invernadero de chile."}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <div className="device-setup__columns">
+          {apparatusCard("SENSOR", "Mis sensores", "Agrega lo que necesitas medir en tu cultivo.", sensorKinds, device.sensors)}
+          {apparatusCard(
+            "ACTUADOR",
+            "Mis equipos",
+            "Agrega los equipos que deseas activar o controlar.",
+            actuatorKinds,
+            device.actuators
+          )}
+        </div>
       </div>
 
       <footer className="device-setup__footer">
-        <div className="device-setup__next">
-          <span className="device-setup__next-icon">
-            <RulesIcon size={20} />
-          </span>
-          <div className="device-setup__next-text">
-            <strong>Después, dale vida a tu automatización</strong>
-            <span>Define condiciones para regar, activar equipos o recibir avisos.</span>
-          </div>
+        <span className="device-setup__next-icon">
+          <RulesIcon size={20} />
+        </span>
+        <div className="device-setup__next-text">
+          <strong>Después, dale vida a tu automatización</strong>
+          <span>Define condiciones para regar, activar equipos o recibir avisos.</span>
         </div>
         <button className="device-setup__done" onClick={continueToRules}>
           Continuar a mis reglas <ArrowIcon size={16} />

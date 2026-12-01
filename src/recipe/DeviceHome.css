@@ -5,16 +5,16 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  padding: 40px var(--page-gutter);
+  gap: 24px;
+  padding: 28px var(--page-gutter);
   color: var(--color-text);
 }
 
 .device-home__top {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 16px;
 }
 
 .device-home__heading {
@@ -26,65 +26,64 @@
 
 .device-home__heading h1 {
   margin: 0;
-  font-size: 30px;
-  font-weight: 400;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.3px;
 }
 
 .device-home__heading p {
   margin: 0;
   font-size: 14px;
+  line-height: 20px;
   color: var(--color-text-muted);
 }
 
-.device-home__new {
+/* Botones (Figma "v2/Botón"): principal lima con texto oscuro y secundario
+   blanco con borde. */
+.device-home__new,
+.device-home__secondary {
   flex: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 20px 0 18px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  border: none;
+  height: 44px;
+  padding: 0 20px;
   border-radius: var(--radius);
   font: inherit;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
   cursor: pointer;
 }
 
+.device-home__new {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+}
+
 .device-home__new:hover {
-  background: var(--color-accent-dark);
+  background: var(--color-primary-hover);
+}
+
+.device-home__secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.device-home__secondary:hover {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-bg);
 }
 
 .device-home__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-.device-home__secondary {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 20px 0 18px;
-  background: var(--color-surface);
-  color: var(--color-accent);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.device-home__secondary:hover {
-  border-color: var(--color-accent);
-  background: var(--color-accent-bg);
+  padding-top: 8px;
 }
 
 .device-home__notice {
@@ -106,25 +105,27 @@
   text-align: center;
 }
 
-/* Bienvenida (siempre al abrir la app): invitación con la foto a la derecha y,
-   debajo, los tres pasos en fila ocupando todo el ancho. */
+/* Inicio (Figma N01/N02): tarjeta de bienvenida con la foto pegada a la
+   derecha y, debajo, los tres pasos en fila ocupando todo el ancho. */
 .device-home__hero {
+  flex: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 37.5%;
-  align-items: center;
-  gap: 40px;
-  padding: 32px;
+  grid-template-columns: minmax(0, 1fr) min(430px, 44%);
+  min-height: 336px;
+  overflow: hidden;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
 }
 
 .device-home__hero-text {
-  max-width: 594px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: flex-start;
   gap: 16px;
+  padding: 32px 32px 32px 40px;
 }
 
 .device-home__eyebrow {
@@ -132,52 +133,51 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 13px;
-  letter-spacing: 0.06em;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.6px;
   text-transform: uppercase;
   color: var(--color-accent);
 }
 
 .device-home__eyebrow::before {
   content: "";
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: currentColor;
+  background: var(--lime);
 }
 
 .device-home__hero h2 {
   margin: 0;
-  font-size: 34px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 40px;
+  letter-spacing: -0.5px;
 }
 
 .device-home__lead {
   margin: 0;
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 20px;
   color: var(--color-text-muted);
 }
 
 .device-home__photo {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 19 / 12;
-  max-height: 340px;
+  height: 100%;
+  min-height: 0;
   object-fit: cover;
-  border-radius: var(--radius-card);
   background: var(--color-accent-bg);
 }
 
 .device-home__guide {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 24px;
 }
 
 .device-home__guide-head {
@@ -185,19 +185,22 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
+  padding-top: 4px;
 }
 
 .device-home__guide-head h2 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
   line-height: 24px;
 }
 
 .device-home__guide-head p {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .device-home__steps {
@@ -206,22 +209,24 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 16px;
 }
 
 .device-home__steps li {
   display: flex;
   flex-direction: column;
-  padding: 24px;
+  gap: 10px;
+  padding: 20px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-panel);
 }
 
 .device-home__step-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .device-home__step-icon {
@@ -229,92 +234,78 @@
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius);
+  border-radius: 9px;
   background: var(--color-accent-bg);
   color: var(--color-accent);
 }
 
 .device-home__step-number {
   font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.6px;
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
 .device-home__steps h3 {
-  margin: 12px 0 0;
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.35;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
 }
 
 .device-home__steps p {
-  margin: 10px 0 12px;
+  margin: 0;
   font-size: 14px;
+  line-height: 20px;
   color: var(--color-text-muted);
 }
 
 /* El ejemplo va al pie para que las líneas divisorias queden alineadas entre tarjetas. */
 .device-home__steps .device-home__step-example {
-  margin: auto 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-border);
-  font-size: 13px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border-soft);
+  font-size: 12px;
   font-weight: 500;
   line-height: 16px;
   color: var(--color-accent);
 }
 
-/* Tarjetas en retícula: se reparten el ancho de la ventana. */
+/* Mis dispositivos (Figma N03): encabezado con el botón y tarjetas en
+   retícula que se reparten el ancho de la ventana (3 por fila a 1280). */
+.device-home__new--compact {
+  height: 36px;
+  padding: 0 16px;
+}
+
 .device-home__list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   align-content: start;
-  gap: 20px;
+  gap: 16px;
 }
 
-.device-home__add button {
-  width: 100%;
-  height: 100%;
-  min-height: 132px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: transparent;
-  color: var(--color-accent);
-  border: 1px dashed var(--color-scrollbar);
-  border-radius: var(--radius-card);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.device-home__add button:hover {
-  border-color: var(--color-accent);
-  background: var(--color-accent-bg);
-}
-
+/* Tarjeta de dispositivo (Figma "v2/Tarjeta/Dispositivo"). */
 .device-home__card {
   position: relative;
   align-self: start;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
+  flex-direction: column;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-panel);
   transition: border-color 0.15s ease;
   animation: appear 0.3s ease backwards;
 }
 
 .device-home__card:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-border);
 }
 
 .device-home__card--broken,
@@ -323,17 +314,17 @@
 }
 
 .device-home__open {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 24px 52px 24px 24px;
+  align-items: stretch;
+  gap: 12px;
+  padding: 20px 20px 16px;
   background: transparent;
   color: var(--color-text);
   border: none;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-panel);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -343,55 +334,87 @@
   cursor: default;
 }
 
-.device-home__name {
-  display: block;
-  max-width: 100%;
-  font-size: 17px;
-  font-weight: 500;
-  color: var(--color-heading);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.device-home__name svg {
-  margin-right: 6px;
-  vertical-align: -2px;
-  color: var(--color-error);
-}
-
-.device-home__crop {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  font-size: 14px;
-  font-weight: 500;
+.device-home__badge {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--color-accent-bg);
   color: var(--color-accent);
 }
 
-.device-home__crop svg {
-  flex: none;
+.device-home__card--broken .device-home__badge {
+  background: var(--color-error-bg);
+  color: var(--color-error);
 }
 
-.device-home__crop span {
+.device-home__texts {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.device-home__name,
+.device-home__crop {
+  display: block;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.device-home__meta {
-  font-size: 13px;
+.device-home__name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-heading);
+}
+
+.device-home__crop {
+  font-size: 14px;
+  line-height: 20px;
   color: var(--color-text-muted);
 }
 
+/* El motivo del archivo dañado puede ser largo: hasta tres líneas. */
+.device-home__error {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-error);
+  overflow-wrap: anywhere;
+}
+
+.device-home__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-soft);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.device-home__summary {
+  color: var(--color-text);
+}
+
+.device-home__meta {
+  color: var(--color-text-muted);
+}
+
+/* Botón de eliminar: arriba a la derecha, centrado con la insignia. */
 .device-home__remove {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 36px;
-  height: 36px;
+  top: 24px;
+  right: 20px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
   padding: 0;
@@ -408,27 +431,106 @@
 }
 
 .device-home__confirm {
-  flex-basis: 100%;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
   margin: 0 16px 16px;
-  padding: 10px 12px;
-  font-size: 14px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--color-error);
   background: var(--color-error-bg);
   border: 1px solid var(--color-error-border);
   border-radius: var(--radius);
 }
 
+.device-home__confirm p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.device-home__confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .device-home__confirm button {
-  padding: 4px 10px;
+  height: 32px;
+  padding: 0 12px;
   background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   font: inherit;
   font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
+}
+
+.device-home__confirm .device-home__confirm-delete {
+  background: var(--color-error);
+  border-color: var(--color-error);
+  color: #ffffff;
+}
+
+.device-home__confirm .device-home__confirm-delete:hover {
+  filter: brightness(0.92);
+}
+
+:root[data-theme="dark"] .device-home__confirm .device-home__confirm-delete {
+  color: #14211a;
+}
+
+/* Tarjeta punteada para crear un dispositivo: mismo alto que las demás. */
+.device-home__add {
+  align-self: stretch;
+  min-height: 177px;
+}
+
+.device-home__add button {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  background: var(--color-surface-soft);
+  color: var(--color-accent);
+  border: 1.5px dashed var(--color-accent-border);
+  border-radius: var(--radius-panel);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.device-home__add button:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-bg);
+}
+
+.device-home__add-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-accent-bg);
+}
+
+.device-home__add button:hover .device-home__add-icon {
+  background: var(--color-surface);
+}
+
+.device-home__add-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.device-home__add-text {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
 }

@@ -1,165 +1,165 @@
-/* Mi dispositivo: ruta, título y acciones arriba; "Mis reglas" y debajo las
-   pestañas del compilador, ambas a todo el ancho (la ruta, el título y el
-   estado del guardado viven en PageHeader.css). */
+/* Reglas y código (Figma N05): arriba la ruta, el título y las acciones;
+   debajo "Mis reglas" en una columna y las pestañas del compilador a la
+   derecha, las dos a todo el alto (cada una con su propio scroll). El pie para
+   subir a la placa queda fijo abajo. La ruta, el título y el estado del
+   guardado viven en PageHeader.css. */
 .recipe-editor {
   width: 100%;
   height: 100%;
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  color: var(--color-text);
+}
+
+.recipe-editor__main {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 28px var(--page-gutter) 0;
-  color: var(--color-text);
-}
-
-/* Cada bloque conserva su alto natural y la pantalla hace el scroll (si no, el
-   panel de pestañas, con overflow: hidden, se encogería hasta caber). */
-.recipe-editor > * {
-  flex-shrink: 0;
-}
-
-.recipe-editor__intro {
-  color: var(--color-text-muted);
-  margin: 0;
-  font-size: 1.1rem;
-  text-align: center;
-}
-
-/* Sin cultivo elegido todavía: se centra en el espacio disponible, no se
-   queda pegado arriba con un vacío enorme debajo (pantalla completa). */
-.recipe-editor:has(.recipe-editor__crops) {
-  place-content: center;
-  align-items: center;
-}
-
-.recipe-editor__crops {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(170px, 1fr));
-  gap: 1px;
-  background: var(--color-border);
-  border: 1px solid var(--color-border);
-  max-width: 760px;
-}
-
-.recipe-editor__crop-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 2rem 1.25rem;
-  border-radius: 0;
-  border: none;
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-  animation: appear 0.3s ease backwards;
-  animation-delay: calc(var(--i, 0) * 50ms);
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.recipe-editor__crop-button:hover {
-  background: var(--color-card);
-  box-shadow: inset 0 0 0 1px var(--color-accent);
-}
-
-.recipe-editor__icon {
-  color: var(--color-accent);
-}
-
-.recipe-editor__crop-name {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.recipe-editor__crop-range {
-  font-size: 0.82rem;
-  color: var(--color-text-muted);
+  padding: 24px var(--page-gutter);
 }
 
 /* --- Título (nombre · cultivo) con el guardado y "Editar sensores y equipos" --- */
 .recipe-editor__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.recipe-editor__top-actions {
   flex: none;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 12px;
 }
 
+.recipe-editor__titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .recipe-editor__setup {
-  height: 40px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
   padding: 0 16px;
   background: var(--color-surface);
-  color: var(--color-heading);
+  color: var(--color-text);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 20px;
   white-space: nowrap;
 }
 
 .recipe-editor__setup:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-border);
   background: var(--color-accent-bg);
 }
 
-/* --- Tarjeta "Mis reglas" --- */
-.recipe-editor__card {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-}
-
-.recipe-editor__card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 40px;
-}
-
-.recipe-editor__card h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 28px;
-}
-
-.recipe-editor__subhead {
-  margin: 4px 0 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-text-muted);
-}
-
-/* Reglas en retícula: tarjetas que se reparten el ancho. */
-.recipe-editor__rules {
+/* --- Área de trabajo: reglas a la izquierda, código a la derecha --- */
+.recipe-editor__work {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 12px;
+  grid-template-columns: clamp(300px, 40%, 392px) minmax(0, 1fr);
+  gap: 20px;
 }
 
-.recipe-editor__rule {
+.recipe-editor__panel {
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px 8px;
+  gap: 12px;
+  padding: 16px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
+}
+
+.recipe-editor__panel-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recipe-editor__panel h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.recipe-editor__count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-border-soft);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.recipe-editor__add {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 16px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.recipe-editor__add:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.recipe-editor__add:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Las reglas, avisos y sugerencias hacen scroll dentro de la columna. */
+.recipe-editor__panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-right: -6px;
+  padding-right: 6px;
+}
+
+.recipe-editor__hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+
+/* --- Tarjeta de regla (Figma "v2/Regla") --- */
+.recipe-editor__rule {
+  flex: none;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
   color: var(--color-text);
   transition: border-color 0.15s ease;
   animation: appear 0.3s ease backwards;
@@ -167,7 +167,7 @@
 }
 
 .recipe-editor__rule:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-border);
 }
 
 /* Regla guardada con un error semántico (ver la pestaña Análisis). */
@@ -180,8 +180,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 4px 0 6px;
-  font-size: 13px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--color-error);
 }
 
@@ -192,35 +193,60 @@
 .recipe-editor__rule-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
 }
 
 .recipe-editor__rule-number {
-  font-family: var(--font-mono);
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
   font-size: 12px;
-  color: var(--color-text-muted);
+  font-weight: 500;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
 }
 
 .recipe-editor__rule-name {
   flex: 1;
   min-width: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
+  line-height: 20px;
   color: var(--color-heading);
+  overflow-wrap: anywhere;
 }
 
+/* Los nombres automáticos empiezan en minúscula: se muestran con mayúscula. */
+.recipe-editor__rule-name::first-letter {
+  text-transform: uppercase;
+}
+
+.recipe-editor__edit,
 .recipe-editor__remove {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
   padding: 0;
   border: none;
+  border-radius: 6px;
   background: transparent;
-  cursor: pointer;
   color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.recipe-editor__edit:hover:not(:disabled) {
+  color: var(--color-accent);
+  background: var(--color-accent-bg);
+}
+
+.recipe-editor__edit:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .recipe-editor__remove:hover {
@@ -231,8 +257,9 @@
 /* Una condición de la regla: qué mide y su control. */
 .recipe-editor__condition-label {
   display: block;
-  margin-top: 4px;
-  font-size: 13px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--color-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -242,8 +269,20 @@
 .recipe-editor__rule-body {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
-  min-height: 44px;
+  gap: 12px;
+  min-height: 20px;
+}
+
+.recipe-editor__value {
+  flex: none;
+  min-width: 48px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-heading);
+  text-align: right;
+  white-space: nowrap;
 }
 
 /* Llueve / No llueve */
@@ -251,197 +290,157 @@
   display: inline-flex;
   gap: 4px;
   padding: 3px;
-  background: var(--color-card);
+  background: var(--color-surface-soft);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
 
 .recipe-editor__toggle button {
-  height: 30px;
+  height: 28px;
   padding: 0 14px;
   background: transparent;
-  border: 1px solid transparent;
+  border: none;
   border-radius: 6px;
   font-size: 13px;
+  font-weight: 500;
   color: var(--color-text-muted);
   cursor: pointer;
 }
 
+.recipe-editor__toggle button:hover:not(.selected) {
+  color: var(--color-heading);
+}
+
 .recipe-editor__toggle button.selected {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-weight: 500;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
 }
 
-/* Aviso: equipos que ninguna regla apaga. */
-.recipe-editor__notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-warning);
-}
-
-.recipe-editor__notice svg {
-  flex: none;
-  margin-top: 3px;
-}
-
-.recipe-editor__value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--color-accent-dark);
-  min-width: 3.5em;
-  text-align: right;
-}
-
-/* --- Slider tipo instrumento: pista cuadrada, thumb cuadrado --- */
-.recipe-editor__slider,
-.wizard__slider {
+/* --- Deslizador: pista delgada lima y perilla redonda --- */
+.recipe-editor__slider {
   flex: 1;
+  min-width: 0;
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
-  min-height: 44px; /* objetivo táctil, aunque la pista visual sea delgada */
+  height: 16px;
+  margin: 0;
   background: transparent;
   cursor: pointer;
 }
 
-.recipe-editor__slider::-webkit-slider-runnable-track,
-.wizard__slider::-webkit-slider-runnable-track {
-  height: 6px;
+.recipe-editor__slider::-webkit-slider-runnable-track {
+  height: 4px;
   border-radius: 2px;
   background: linear-gradient(
     to right,
-    var(--color-accent) 0%,
-    var(--color-accent) var(--fill, 0%),
+    var(--lime) 0%,
+    var(--lime) var(--fill, 0%),
     var(--color-border) var(--fill, 0%),
     var(--color-border) 100%
   );
 }
 
-.recipe-editor__slider::-webkit-slider-thumb,
-.wizard__slider::-webkit-slider-thumb {
+.recipe-editor__slider::-webkit-slider-thumb {
   -webkit-appearance: none;
+  box-sizing: border-box;
   margin-top: -6px;
-  width: 18px;
-  height: 18px;
-  border-radius: 2px;
-  background: var(--color-surface);
-  border: 2px solid var(--color-accent);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--lime);
   cursor: pointer;
+  transition: transform 0.12s ease;
 }
 
-.recipe-editor__slider::-webkit-slider-thumb:hover,
-.wizard__slider::-webkit-slider-thumb:hover {
-  background: var(--color-accent);
+.recipe-editor__slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
 }
 
-.recipe-editor__slider:focus-visible,
-.wizard__slider:focus-visible {
+.recipe-editor__slider:focus-visible {
   outline: none;
 }
 
-.recipe-editor__slider:focus-visible::-webkit-slider-thumb,
-.wizard__slider:focus-visible::-webkit-slider-thumb {
+.recipe-editor__slider:focus-visible::-webkit-slider-thumb {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.recipe-editor__slider::-moz-range-track,
-.wizard__slider::-moz-range-track {
-  height: 6px;
+.recipe-editor__slider::-moz-range-track {
+  height: 4px;
   border-radius: 2px;
   background: var(--color-border);
 }
 
-.recipe-editor__slider::-moz-range-progress,
-.wizard__slider::-moz-range-progress {
-  height: 6px;
+.recipe-editor__slider::-moz-range-progress {
+  height: 4px;
   border-radius: 2px;
-  background: var(--color-accent);
+  background: var(--lime);
 }
 
-.recipe-editor__slider::-moz-range-thumb,
-.wizard__slider::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border-radius: 2px;
-  background: var(--color-surface);
-  border: 2px solid var(--color-accent);
+.recipe-editor__slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--lime);
   cursor: pointer;
 }
 
-.recipe-editor__add {
+/* --- Aviso: equipos que ninguna regla apaga --- */
+.recipe-editor__notice {
   flex: none;
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  align-items: flex-start;
   gap: 8px;
-  height: 40px;
-  padding: 0 20px 0 18px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  border: none;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
   border-radius: var(--radius);
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
 }
 
-.recipe-editor__add:hover:not(:disabled) {
-  background: var(--color-accent-dark);
-}
-
-/* --- Editar regla, sugerencias y avisos --- */
-.recipe-editor__edit {
+.recipe-editor__notice svg {
   flex: none;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--color-accent);
+  margin-top: 1px;
 }
 
-.recipe-editor__edit:hover:not(:disabled) {
-  background: var(--color-accent-bg);
-}
-
-.recipe-editor__edit:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.recipe-editor__suggestions {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
+/* --- Sugerencias --- */
+.recipe-editor__subhead {
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .recipe-editor__suggestion {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
-  background: transparent;
+  padding: 10px 12px;
+  background: var(--color-surface-soft);
   color: var(--color-text);
-  border: 1px dashed var(--color-scrollbar);
-  border-radius: var(--radius-panel);
+  border: 1px dashed var(--color-accent-border);
+  border-radius: 10px;
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
   text-align: left;
   cursor: pointer;
 }
 
 .recipe-editor__suggestion svg {
-  color: var(--color-accent);
   flex: none;
+  color: var(--color-accent);
 }
 
 .recipe-editor__suggestion:hover {
@@ -449,13 +448,23 @@
   background: var(--color-accent-bg);
 }
 
-.recipe-editor__add:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
+/* En ventanas angostas las dos columnas no caben: se apilan y la pantalla
+   hace el scroll (el pie sigue fijo). */
+@media (max-width: 1180px) {
+  .recipe-editor__main {
+    overflow-y: auto;
+  }
 
-.recipe-editor__hint {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-text-muted);
+  .recipe-editor__work {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recipe-editor__panel-body {
+    overflow: visible;
+  }
+
+  .recipe-editor__work .output-panel {
+    min-height: 460px;
+  }
 }
