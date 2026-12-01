@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 import type { Rule } from "../compiler/ast";
 import { generateCpp } from "../compiler/cppGenerator";
 import { deviceRegistry, deviceToProgram, type Device } from "../compiler/device";
@@ -18,13 +18,30 @@ import "./RecipeEditor.css";
 
 type View = "SETUP" | "RULES";
 
-export function RecipeEditor({ stored, onBack }: { stored: StoredDevice; onBack: () => void }) {
+export function RecipeEditor({
+  stored,
+  onBack,
+  flushRef,
+}: {
+  stored: StoredDevice;
+  onBack: () => void;
+  // Para que la barra lateral pueda salir del editor esperando el guardado
+  // pendiente, igual que la ruta "Mis dispositivos / …".
+  flushRef?: RefObject<(() => Promise<void>) | null>;
+}) {
   const [device, setDevice] = useState<Device>(stored.device);
   // Un dispositivo nuevo (sin cultivo) arranca en Configurar; uno ya armado, en sus reglas.
   const [view, setView] = useState<View>(() => (stored.device.crop.trim() ? "RULES" : "SETUP"));
   // Mientras el dispositivo nuevo no pasa a sus reglas, Configurar es "Crear dispositivo"; después, "Editar".
   const [creating, setCreating] = useState(() => !stored.device.crop.trim());
   const { status, flush } = useAutosave(stored.id, device);
+  useEffect(() => {
+    if (!flushRef) return;
+    flushRef.current = flush;
+    return () => {
+      flushRef.current = null;
+    };
+  }, [flushRef, flush]);
   // null = asistente cerrado; { rule: undefined } = regla nueva; { rule } = editar.
   const [wizard, setWizard] = useState<{ rule?: Rule } | null>(null);
 

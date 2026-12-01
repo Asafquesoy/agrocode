@@ -1,7 +1,10 @@
 /* Tokens y fundamentos visuales de Agrocode, tomados del diseño de Figma
-   "Agrocode – Interfaces": fondo claro, verde bosque como acento y Inter
-   para toda la interfaz. El monoespaciado se reserva para donde de verdad
-   hay código (bloques de código, identificadores del lenguaje). Una app de
+   "Agrocode – Interfaces" (sección "Logo nuevo · Tema claro con barra
+   oscura" y su Guía de colores): contenido claro, barra lateral casi negra
+   para que el logo lima resalte, e Inter para toda la interfaz. El lima va
+   en botones principales, selección y estados "bien", nunca como texto
+   sobre blanco (no se lee): para texto verde se usa el lima oscuro. El
+   monoespaciado se reserva para donde de verdad hay código. Una app de
    escritorio, no una página web. */
 
 :root {
@@ -9,41 +12,63 @@
   --font-text: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "Cascadia Code", Consolas, monospace;
 
-  --green-deep: #22392e;
-  --green: #2b5c45;
-  --green-hover: #224a37;
-  --sage: #5e6b62;
-  --mist: #e7efe1;
-  --line: #e1e6db;
-  --paper: #f6f7f2;
+  /* Marca (logo nuevo) */
+  --lime: #84c642;
+  --lime-hover: #77b836;
+  --lime-text: #3f6e1a;
+  --lime-text-hover: #335a15;
+  --lime-soft: #edf6e1;
+  --lime-border: #c9e3a6;
 
-  /* Roles semánticos */
-  --color-bg: var(--paper);
+  /* Marco oscuro de la ventana: barra lateral (igual en los dos temas) */
+  --frame-bar: #0e1813;
+  --frame-sidebar: #13201a;
+  --frame-active: #22381f;
+  --frame-text: #a7b5ac;
+  --frame-text-strong: #f1f5ee;
+  --frame-selector: #1d2d24;
+  --frame-hover: #1a2b21;
+
+  /* Código */
+  --code-bg: #0e1813;
+  --code-keyword: #a6d96a;
+
+  /* Roles semánticos (tema claro) */
+  --color-bg: #f3f5f0;
   --color-surface: #ffffff;
   --color-card: #fafbf7;
-  --color-border: var(--line);
-  --color-border-soft: #ecefe7;
-  --color-heading: var(--green-deep);
-  --color-text: var(--green-deep);
-  --color-text-muted: var(--sage);
-  --color-accent: var(--green);
-  --color-accent-dark: var(--green-hover);
-  --color-accent-bg: var(--mist);
+  --color-border: #e1e6db;
+  --color-border-soft: #ecefe8;
+  --color-heading: #14211a;
+  --color-text: #2b3a31;
+  --color-text-muted: #66736b;
+  /* Acento para texto, íconos y bordes: lima oscuro (legible sobre blanco). */
+  --color-accent: var(--lime-text);
+  --color-accent-dark: var(--lime-text-hover);
+  --color-accent-bg: var(--lime-soft);
+  --color-accent-border: var(--lime-border);
   --color-on-accent: #ffffff;
-  --color-focus: var(--green);
+  /* Botón principal: lima con texto oscuro. */
+  --color-primary: var(--lime);
+  --color-primary-hover: var(--lime-hover);
+  --color-on-primary: #14211a;
+  --color-focus: var(--lime-text);
   --color-scrollbar: #c9d2c0;
-  --color-error: #b0452f;
+  --color-error: #b4493b;
   --color-error-bg: #fbefeb;
   --color-error-border: #efcfc5;
   --color-warning: #94661c;
+  --color-warning-bg: #fcf4df;
 
   --radius: 8px;
   --radius-panel: 12px;
-  --radius-card: 20px;
+  --radius-card: 16px;
 
-  /* Margen lateral de las pantallas: 100px a 1280 de ancho, menos en ventanas angostas. */
-  --page-gutter: clamp(24px, 7.8vw, 100px);
+  /* Margen lateral del contenido (la barra lateral ya ocupa su propio ancho). */
+  --page-gutter: 32px;
+  --sidebar-width: 232px;
 
+  color-scheme: light;
   color: var(--color-text);
   background-color: var(--color-bg);
   font-family: var(--font-text);
@@ -56,6 +81,34 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
+}
+
+/* Tema oscuro (botón "Apariencia" de la barra lateral; ver useTheme.ts). Figma
+   solo tiene el tema claro: estos tonos salen del marco oscuro de la guía de
+   colores. Solo se redefinen los roles; la barra lateral no cambia. */
+:root[data-theme="dark"] {
+  --color-bg: #0f1914;
+  --color-surface: #16231c;
+  --color-card: #1a2920;
+  --color-border: #263a2e;
+  --color-border-soft: #203128;
+  --color-heading: #f1f5ee;
+  --color-text: #d5ded7;
+  --color-text-muted: #a7b5ac;
+  --color-accent: #a6d96a;
+  --color-accent-dark: #b9e486;
+  --color-accent-bg: #22381f;
+  --color-accent-border: #3f6e1a;
+  --color-on-accent: #14211a;
+  --color-focus: #a6d96a;
+  --color-scrollbar: #33473b;
+  --color-error: #e6826f;
+  --color-error-bg: #3a201b;
+  --color-error-border: #5c2d24;
+  --color-warning: #e2b75c;
+  --color-warning-bg: #3a3119;
+
+  color-scheme: dark;
 }
 
 * {
