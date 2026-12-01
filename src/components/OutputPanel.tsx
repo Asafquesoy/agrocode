@@ -8,7 +8,7 @@ import { generateCpp } from "../compiler/cppGenerator";
 import { cell, generateIntermediateCode, type IRProgram } from "../compiler/intermediateCode";
 import type { DeviceRegistry } from "../compiler/device";
 import { inferSensorTypes } from "../compiler/inferTypes";
-import { CopyIcon, SaveIcon, WarningIcon } from "./Icons";
+import { CopyIcon, SaveIcon, VerifiedIcon, WarningIcon } from "./Icons";
 import { CppLine, LanguageLine } from "./CodeHighlight";
 import { copySketch, saveSketch } from "./exportSketch";
 import { CompilePanel } from "./CompilePanel";
@@ -337,11 +337,17 @@ export function OutputPanel({ program, registry }: { program: Program | null; re
 
       {program && (
         <div className={`output-panel__footer ${hasErrors ? "output-panel__footer--error" : ""}`}>
-          <span>{hasErrors ? `${errorCount} error${errorCount === 1 ? "" : "es"}` : "Sin errores"}</span>
+          {hasErrors ? <WarningIcon size={16} /> : <VerifiedIcon size={16} />}
+          <span className="output-panel__footer-status">
+            {hasErrors ? `${errorCount} error${errorCount === 1 ? "" : "es"}` : "Sin errores"}
+          </span>
           {appliedRules.length > 0 && (
-            <span>
-              reglas aplicadas: <span className="output-panel__footer-code">{appliedRules.join(" ")}</span>
-            </span>
+            <>
+              <span aria-hidden="true">·</span>
+              <span>
+                reglas aplicadas: <span className="output-panel__footer-code">{appliedRules.join(" ")}</span>
+              </span>
+            </>
           )}
         </div>
       )}

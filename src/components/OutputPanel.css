@@ -1,9 +1,11 @@
-/* Tarjeta a todo el ancho debajo de "Mis reglas": crece con su contenido y
-   la pantalla hace el scroll. */
+/* Panel "Código generado" (Figma N05): pestañas arriba, el contenido con su
+   propio scroll y una línea de estado del análisis abajo. Ocupa todo el alto
+   que le da la pantalla de reglas. */
 .output-panel {
   min-width: 0;
+  min-height: 0;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
   color: var(--color-text);
   overflow: hidden;
@@ -11,13 +13,15 @@
   flex-direction: column;
 }
 
-/* Pestañas alineadas a la izquierda; la activa, subrayada. */
+/* Pestañas alineadas a la izquierda; la activa, subrayada en lima. */
 .output-panel__tabs {
+  flex: none;
   display: flex;
-  padding: 0 12px;
+  padding: 0 8px;
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .output-panel__tabs button {
@@ -30,6 +34,7 @@
   cursor: pointer;
   font-size: 14px;
   font-weight: 500;
+  line-height: 20px;
   white-space: nowrap;
   color: var(--color-text-muted);
   display: flex;
@@ -46,6 +51,7 @@
 
 .output-panel__tabs button:disabled {
   cursor: default;
+  opacity: 0.6;
 }
 
 .output-panel__tabs button.active {
@@ -59,21 +65,21 @@
   right: 0;
   bottom: 0;
   height: 2px;
-  background: var(--color-accent);
-  transition: opacity 0.12s ease;
+  background: var(--lime);
 }
 
 .output-panel__badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.1rem;
-  height: 1.1rem;
-  padding: 0 0.25rem;
+  min-width: 20px;
+  padding: 1px 6px;
   border-radius: 999px;
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
-  font-size: 0.65rem;
+  background: var(--color-border-soft);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
 }
 
 .output-panel__badge--error {
@@ -82,72 +88,80 @@
 }
 
 .output-panel__content {
-  padding: 0;
   flex: 1;
   min-height: 0;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
   color: var(--color-text);
 }
 
 .output-panel__empty {
-  padding: 20px;
   margin: 0;
   color: var(--color-text-muted);
   font-size: 14px;
 }
 
+/* Bloque de código oscuro con números de línea (Lenguaje y C++). */
 .output-panel__code {
+  flex: 1 0 auto;
   margin: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--code-bg);
+  color: #dce8d3;
   font-family: var(--font-mono);
-  font-size: 0.83rem;
+  font-size: 13px;
+  line-height: 22px;
   display: flex;
   flex-direction: column;
+  scrollbar-color: #2c3d33 transparent;
 }
 
 .output-panel__line {
   display: flex;
+  gap: 16px;
   white-space: pre-wrap;
 }
 
 .output-panel__num {
   flex-shrink: 0;
-  width: 2.6em;
-  padding: 0 0.7em;
+  min-width: 2ch;
   text-align: right;
-  color: var(--color-text-muted);
-  background: var(--color-border-soft);
-  border-right: 1px solid var(--color-border);
+  color: var(--frame-text);
   user-select: none;
 }
 
 .output-panel__text {
-  padding: 0 0.9em;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Tokens del resaltado de sintaxis (ver CodeHighlight.tsx). */
-.tok-keyword {
-  color: var(--color-accent);
-  font-weight: 600;
+.output-panel__code .tok-keyword {
+  color: var(--code-keyword);
 }
 
-.tok-number {
-  color: var(--color-warning);
+.output-panel__code .tok-number {
+  color: #f2c97d;
 }
 
-.tok-ident {
-  color: var(--color-text);
+.output-panel__code .tok-ident {
+  color: #dce8d3;
 }
 
-.tok-comment {
-  color: var(--color-text-muted);
+.output-panel__code .tok-comment {
+  color: #7f9186;
   font-style: italic;
 }
 
 .output-panel__type-list {
   list-style: none;
   margin: 0;
-  padding: 1rem 1.1rem;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -200,7 +214,8 @@
 
 .output-panel__blocked {
   margin: 0;
-  padding: 1.1rem 1.25rem;
+  padding: 0;
+  font-size: 14px;
   color: var(--color-error);
   display: flex;
   align-items: center;
@@ -214,8 +229,9 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  background: var(--color-card);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius);
 }
 
 .output-panel__actions button {
@@ -251,7 +267,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
-  padding: 1rem 1.1rem;
 }
 
 .output-panel__textarea {
@@ -266,24 +281,34 @@
   padding: 0.7rem;
 }
 
-/* --- Pie del panel: línea de estado permanente, estilo compilador --- */
+/* --- Pie del panel: estado del análisis, estilo compilador --- */
 .output-panel__footer {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 1.25rem;
-  padding: 0.55rem 1rem;
-  font-size: 0.85rem;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 10px 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+  background: var(--color-surface-soft);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.output-panel__footer > svg,
+.output-panel__footer-status {
+  flex: none;
   color: var(--color-accent);
-  background: var(--color-card);
-  border-top: 1px solid var(--color-border);
 }
 
-.output-panel__footer--error {
+.output-panel__footer-status {
+  font-weight: 500;
+}
+
+.output-panel__footer--error > svg,
+.output-panel__footer--error .output-panel__footer-status {
   color: var(--color-error);
-}
-
-.output-panel__footer-code {
-  font-family: var(--font-mono);
 }
 
 /* Pestaña "Código intermedio": tabla de cuádruplos */
@@ -334,7 +359,6 @@
 
 /* Pestaña Análisis: tipo de dato inferido por sensor */
 .output-panel__inferred {
-  margin-bottom: 0.9rem;
   padding: 0.6rem 0.85rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);

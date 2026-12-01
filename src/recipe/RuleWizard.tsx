@@ -19,13 +19,16 @@ import { blockingErrors, checkProgram } from "../compiler/typeChecker";
 import { describeExpr, isRainComparison, operatorText, rainText } from "./ruleControls";
 import {
   ACTUATOR_KIND_ICONS,
+  ArrowIcon,
   CheckIcon,
   ChevronIcon,
+  CloseIcon,
   CropIcon,
   EditIcon,
   PlugIcon,
   PlusIcon,
   SENSOR_KIND_ICONS,
+  VerifiedIcon,
   WarningIcon,
 } from "../components/Icons";
 import "./RuleWizard.css";
@@ -371,6 +374,43 @@ function ChipSelect<T extends string>({
   );
 }
 
+// Número entero de la condición (Figma N06: una caja con la unidad al lado).
+// Mientras se escribe se guarda el texto tal cual; el valor que llega a la regla
+// siempre es entero y queda dentro del rango del sensor, igual que con el
+// deslizador que había antes.
+function IntegerField({
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      step="1"
+      min={min}
+      max={max}
+      className="wizard__number"
+      aria-label="Valor"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        const n = Number(e.target.value);
+        if (e.target.value.trim() !== "" && Number.isFinite(n)) onChange(clamp(Math.round(n), min, max));
+      }}
+      onBlur={() => setText(String(value))}
+    />
+  );
+}
+
 // Selector de condición: medición, operador y con qué se compara (un número
 // entero o con decimales, otra medición o un equipo), dentro de la caja verde
 // que abre con "SI" (o con "Y"/"O" en la segunda condición). Se usa dos veces:
@@ -391,49 +431,55 @@ function ConditionSelector({
   const rain = isRain(condition, registry);
   const min = selectedSensor.min;
   const max = selectedSensor.max;
-  const fill = max > min ? ((clamp(condition.integerValue, min, max) - min) / (max - min)) * 100 : 0;
 
   return (
     <div className="wizard__condition">
       <div className="wizard__condition-row">
         <span className="wizard__badge">{badge}</span>
-        <ChipSelect
-          label="Sensor"
-          value={condition.sensor}
-          options={registry.sensors.map((s) => ({
-            value: s.id,
-            label: s.label,
-            icon: SENSOR_KIND_ICONS[s.kind] ?? CropIcon,
-          }))}
-          onChange={(id) => {
-            const s = registry.sensors.find((x) => x.id === id);
-            if (!s) return;
-            // Entre lluvia y los demás sensores no se conserva el valor: no significa lo mismo.
-            if (s.kind === "RAIN" || selectedSensor.kind === "RAIN") {
-              onChange(initialCondition(registry, s.id));
-              return;
-            }
-            onChange({
-              ...condition,
-              sensor: s.id,
-              // El slider de otro sensor tiene otro rango: no se deja el valor fuera de él.
-              integerValue: clamp(condition.integerValue, s.min, s.max),
-              otherSensor: condition.otherSensor === s.id ? otherSensorThan(registry, s.id) : condition.otherSensor,
-            });
-          }}
-        />
-        {!rain && (
+        <div className="wizard__field">
+          <span className="wizard__field-label">Sensor</span>
           <ChipSelect
-            label="Condición"
-            value={condition.operator}
-            options={OPERATORS.map((op) => ({ value: op, label: operatorText(op) }))}
-            onChange={(operator) => onChange({ ...condition, operator })}
+            label="Sensor"
+            value={condition.sensor}
+            options={registry.sensors.map((s) => ({
+              value: s.id,
+              label: s.label,
+              icon: SENSOR_KIND_ICONS[s.kind] ?? CropIcon,
+            }))}
+            onChange={(id) => {
+              const s = registry.sensors.find((x) => x.id === id);
+              if (!s) return;
+              // Entre lluvia y los demás sensores no se conserva el valor: no significa lo mismo.
+              if (s.kind === "RAIN" || selectedSensor.kind === "RAIN") {
+                onChange(initialCondition(registry, s.id));
+                return;
+              }
+              onChange({
+                ...condition,
+                sensor: s.id,
+                // El otro sensor tiene otro rango: no se deja el valor fuera de él.
+                integerValue: clamp(condition.integerValue, s.min, s.max),
+                otherSensor: condition.otherSensor === s.id ? otherSensorThan(registry, s.id) : condition.otherSensor,
+              });
+            }}
           />
+        </div>
+        {!rain && (
+          <div className="wizard__field">
+            <span className="wizard__field-label">Condición</span>
+            <ChipSelect
+              label="Condición"
+              value={condition.operator}
+              options={OPERATORS.map((op) => ({ value: op, label: operatorText(op) }))}
+              onChange={(operator) => onChange({ ...condition, operator })}
+            />
+          </div>
         )}
       </div>
 
       {rain ? (
-        <div className="wizard__type">
+        <div className="wizard__field">
+          <span className="wizard__field-label">Lluvia</span>
           <div className="wizard__segmented" role="group" aria-label="Lluvia">
             {[1, 0].map((value) => (
               <button
@@ -448,8 +494,8 @@ function ConditionSelector({
           </div>
         </div>
       ) : (
-        <div className="wizard__type">
-          <span>Comparar con</span>
+        <div className="wizard__field">
+          <span className="wizard__field-label">Comparar con</span>
           <div className="wizard__segmented" role="group" aria-label="Comparar con">
             {COMPARISON_MODES.map((m) => (
               <button
@@ -467,18 +513,15 @@ function ConditionSelector({
 
       {condition.mode === "INTEGER" && !rain && (
         <div className="wizard__value-row">
-          <input
-            type="range"
+          <IntegerField
+            value={clamp(condition.integerValue, min, max)}
             min={min}
             max={max}
-            value={clamp(condition.integerValue, min, max)}
-            className="wizard__slider"
-            aria-label="Valor"
-            style={{ "--fill": `${fill}%` } as React.CSSProperties}
-            onChange={(e) => onChange({ ...condition, integerValue: Number(e.target.value) })}
+            onChange={(integerValue) => onChange({ ...condition, integerValue })}
           />
-          <span className="wizard__value">
-            {condition.integerValue}
+          {selectedSensor.unit && <span className="wizard__unit">{selectedSensor.unit}</span>}
+          <span className="wizard__range">
+            De {min} a {max}
             {selectedSensor.unit}
           </span>
         </div>
@@ -499,7 +542,8 @@ function ConditionSelector({
       )}
 
       {condition.mode === "SENSOR" && (
-        <div className="wizard__value-row">
+        <div className="wizard__field">
+          <span className="wizard__field-label">Otra medición</span>
           <ChipSelect
             label="Otra medición"
             value={condition.otherSensor}
@@ -513,7 +557,8 @@ function ConditionSelector({
       )}
 
       {condition.mode === "ACTUATOR" && (
-        <div className="wizard__value-row">
+        <div className="wizard__field">
+          <span className="wizard__field-label">Equipo</span>
           <ChipSelect
             label="Equipo"
             value={condition.otherActuator}
@@ -559,25 +604,37 @@ function ConditionSummary({
   );
 }
 
-// Tarjeta de opción con su círculo de selección (acciones y equipos del paso 2).
+// Tarjeta de opción del paso 2 (acciones y equipos): la elegida en lima suave
+// con una palomita; los equipos y sensores llevan el ícono de su tipo.
 function ChoiceCard({
   selected,
   title,
   text,
+  icon: Icon,
   onClick,
 }: {
   selected: boolean;
   title: string;
   text: string;
+  icon?: LucideIcon;
   onClick: () => void;
 }) {
   return (
     <button className={`wizard__choice${selected ? " selected" : ""}`} aria-pressed={selected} onClick={onClick}>
-      <span className="wizard__radio">{selected && <CheckIcon size={12} />}</span>
+      {Icon && (
+        <span className="wizard__choice-icon">
+          <Icon size={16} />
+        </span>
+      )}
       <span className="wizard__choice-text">
         <strong>{title}</strong>
         <span>{text}</span>
       </span>
+      {selected && (
+        <span className="wizard__check" aria-hidden="true">
+          <CheckIcon size={12} />
+        </span>
+      )}
     </button>
   );
 }
@@ -678,27 +735,36 @@ export function RuleWizard({
     <div className="wizard-overlay">
       <div className="wizard" role="dialog" aria-modal="true" aria-labelledby="wizard-title" ref={dialogRef} tabIndex={-1}>
         <div className="wizard__head">
-          <h2 id="wizard-title">{initialRule ? "Editar regla" : "Nueva regla"}</h2>
-          <ol className="wizard__progress">
-            {visibleSteps.map((s, i) => (
-              <li
-                key={s.id}
-                className={i === currentIndex ? "current" : i < currentIndex ? "done" : "pending"}
-                aria-current={i === currentIndex ? "step" : undefined}
-              >
-                <span className="wizard__progress-circle">{i + 1}</span>
-                <span className="wizard__progress-label">{s.label}</span>
-              </li>
-            ))}
-          </ol>
+          <div className="wizard__titles">
+            <h2 id="wizard-title">{initialRule ? "Editar regla" : "Nueva regla"}</h2>
+            <p>{stepTitle}</p>
+          </div>
+          <button className="wizard__close" onClick={onCancel} aria-label="Cerrar" title="Cerrar">
+            <CloseIcon size={16} />
+          </button>
         </div>
 
+        <ol className="wizard__progress">
+          {visibleSteps.map((s, i) => {
+            const done = i < currentIndex;
+            return (
+              <li
+                key={s.id}
+                className={i === currentIndex ? "current" : done ? "done" : "pending"}
+                aria-current={i === currentIndex ? "step" : undefined}
+              >
+                <span className="wizard__pill">
+                  <span className="wizard__progress-circle">{done ? <CheckIcon size={12} /> : i + 1}</span>
+                  <span className="wizard__progress-label">{s.label}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+
         <div className="wizard__body">
-          <div className="wizard__step-head">
-            <h3>{stepTitle}</h3>
-            {step === "WHEN" && <p>Elige qué debe medir el sensor para que la regla se active.</p>}
-            {step === "DURATION" && <p>¿Cuánto tiempo debe esperar el sistema?</p>}
-          </div>
+          {step === "WHEN" && <p className="wizard__intro">Elige qué debe medir el sensor para que la regla se active.</p>}
+          {step === "DURATION" && <p className="wizard__intro">¿Cuánto tiempo debe esperar el sistema?</p>}
 
           {step === "WHEN" &&
             (state.useSecondCondition ? (
@@ -804,6 +870,7 @@ export function RuleWizard({
                       <ChoiceCard
                         key={a.id}
                         selected={a.id === state.targetActuator}
+                        icon={ACTUATOR_KIND_ICONS[a.kind] ?? PlugIcon}
                         title={a.label}
                         text={a.id === state.targetActuator ? "Equipo seleccionado" : "Haz clic para elegirlo"}
                         onClick={() => setState((s) => ({ ...s, targetActuator: a.id }))}
@@ -817,6 +884,7 @@ export function RuleWizard({
                       <ChoiceCard
                         key={sensor.id}
                         selected={sensor.id === state.targetActuator}
+                        icon={SENSOR_KIND_ICONS[sensor.kind] ?? CropIcon}
                         title={sensor.label}
                         text={sensor.id === state.targetActuator ? "Sensor seleccionado" : "Haz clic para elegirlo"}
                         onClick={() => setState((s) => ({ ...s, targetActuator: sensor.id }))}
@@ -848,23 +916,27 @@ export function RuleWizard({
           {step === "SUMMARY" && (
             <>
               <p className="wizard__summary">
-                <span className="wizard__summary-key">SI</span> {candidateRule.name},{" "}
-                <span className="wizard__summary-key">ENTONCES</span>{" "}
-                {state.actionType === "STATE" ? (
-                  <>
-                    {state.stateActionType === "ENCENDER" ? "enciende" : "apaga"} {targetLabel(state.targetActuator)}
-                  </>
-                ) : (
-                  <>espera {state.seconds} segundos</>
-                )}
-                .
+                <span className="wizard__key">SI</span>
+                <span className="wizard__summary-text wizard__summary-text--condition">{candidateRule.name},</span>
+                <span className="wizard__key">ENTONCES</span>
+                <span className="wizard__summary-text">
+                  {state.actionType === "STATE" ? (
+                    <>
+                      {state.stateActionType === "ENCENDER" ? "enciende" : "apaga"} {targetLabel(state.targetActuator)}
+                    </>
+                  ) : (
+                    <>espera {state.seconds} segundos</>
+                  )}
+                  .
+                </span>
               </p>
 
               {hasErrors ? (
                 <div className="wizard__review wizard__review--error" role="alert">
+                  <WarningIcon size={18} className="wizard__review-icon" />
+                  <div className="wizard__review-text">
                   <p className="wizard__review-title">
-                    <WarningIcon size={16} /> El analizador semántico encontró{" "}
-                    {review.errors.length === 1 ? "un error" : `${review.errors.length} errores`}
+                    El analizador semántico encontró {review.errors.length === 1 ? "un error" : `${review.errors.length} errores`}
                   </p>
                   <ul>
                     {review.errors.map((err, i) => (
@@ -879,17 +951,19 @@ export function RuleWizard({
                   <p className="wizard__review-detail">
                     Vuelve atrás para corregirla, o guárdala así y verás el error en la pestaña «Análisis».
                   </p>
+                  </div>
                 </div>
               ) : (
                 <div className="wizard__review">
-                  <p className="wizard__review-title">
-                    <CheckIcon size={16} /> Revisada por el analizador semántico: la regla tiene sentido.
-                  </p>
-                  {review.inferredType && (
-                    <p className="wizard__review-detail">
-                      Resultado: <strong>{review.inferredType}</strong> · reglas aplicadas: {review.appliedRules.join(", ")}
-                    </p>
-                  )}
+                  <VerifiedIcon size={18} className="wizard__review-icon" />
+                  <div className="wizard__review-text">
+                    <p className="wizard__review-title">Revisada por el analizador semántico: la regla tiene sentido.</p>
+                    {review.inferredType && (
+                      <p className="wizard__review-detail">
+                        Resultado: {review.inferredType} · reglas aplicadas: {review.appliedRules.join(", ")}
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
             </>
@@ -897,7 +971,7 @@ export function RuleWizard({
         </div>
 
         <div className="wizard__footer">
-          <button className="wizard__link wizard__link--muted" onClick={onCancel}>
+          <button className="wizard__cancel" onClick={onCancel}>
             Cancelar
           </button>
           <div className="wizard__footer-actions">
@@ -908,10 +982,11 @@ export function RuleWizard({
             )}
             {next ? (
               <button className="wizard__next" onClick={() => setStep(next)}>
-                Siguiente
+                Siguiente <ArrowIcon size={16} />
               </button>
             ) : (
               <button className={`wizard__next${hasErrors ? " wizard__next--error" : ""}`} onClick={finish}>
+                {hasErrors ? <WarningIcon size={16} /> : <CheckIcon size={16} />}
                 {hasErrors ? "Guardar de todos modos" : "Guardar regla"}
               </button>
             )}

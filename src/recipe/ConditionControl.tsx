@@ -75,7 +75,7 @@ export function ConditionControl({
         />
         <span className="recipe-editor__value">
           {value}
-          {sensor?.unit ?? ""}
+          {sensor?.unit ? ` ${sensor.unit}` : ""}
         </span>
       </div>
     </div>

@@ -15,7 +15,7 @@ import { Breadcrumb, SaveBadge } from "./PageHeader";
 import { OutputPanel } from "../components/OutputPanel";
 import { UploadBar } from "../components/UploadBar";
 import { SidebarDevice, type DeviceView } from "../components/Sidebar";
-import { EditIcon, PlusIcon, RemoveIcon, WarningIcon } from "../components/Icons";
+import { EditIcon, FlowIcon, PlusIcon, RemoveIcon, WarningIcon } from "../components/Icons";
 import "./RecipeEditor.css";
 
 type View = DeviceView;
@@ -142,128 +142,134 @@ export function RecipeEditor({
 
   const deviceName = device.name.trim() || "Mi dispositivo";
 
-  // Mi dispositivo: ruta y título (nombre · cultivo) con el guardado y
-  // "Editar sensores y equipos"; debajo "Mis reglas" y, a todo el ancho, las
-  // pestañas del compilador.
+  // Reglas y código (Figma N05): ruta, título (nombre · cultivo), guardado y
+  // "Editar sensores y equipos"; debajo, "Mis reglas" en una columna a la
+  // izquierda y las pestañas del compilador a la derecha, ambas a todo el alto.
+  // Abajo, fijo, el pie para subir el programa a la placa.
   return (
     <>
       {deviceNav}
       <div className="recipe-editor">
-        <Breadcrumb current={deviceName} onBack={() => void goBack()} />
-
-        <div className="recipe-editor__top">
-          <div className="page-heading">
-            <h1>
-              {deviceName} · {registry.cropLabel}
-            </h1>
-            <p>Crea, consulta y edita las reglas que automatizan tu cultivo.</p>
-          </div>
-          <div className="recipe-editor__top-actions">
+        <div className="recipe-editor__main">
+          <div className="recipe-editor__top">
+            <div className="recipe-editor__titles">
+              <Breadcrumb current={deviceName} onBack={() => void goBack()} />
+              <div className="page-heading">
+                <h1>
+                  {deviceName} · {registry.cropLabel}
+                </h1>
+                <p>Crea, consulta y edita las reglas que automatizan tu cultivo.</p>
+              </div>
+            </div>
             <SaveBadge status={status} />
             <button className="recipe-editor__setup" onClick={() => setView("SETUP")}>
-              Editar sensores y equipos
+              <FlowIcon size={16} /> Editar sensores y equipos
             </button>
+          </div>
+
+          <div className="recipe-editor__work">
+            <section className="recipe-editor__panel" aria-labelledby="recipe-editor-rules">
+              <div className="recipe-editor__panel-head">
+                <h2 id="recipe-editor-rules">Mis reglas</h2>
+                <span className="recipe-editor__count">{device.rules.length}</span>
+                <button className="recipe-editor__add" onClick={() => setWizard({})} disabled={!canBuildRules}>
+                  <PlusIcon size={16} />
+                  Nueva regla
+                </button>
+              </div>
+
+              <div className="recipe-editor__panel-body">
+                {device.rules.length === 0 && (
+                  <p className="recipe-editor__hint">Aún no hay reglas. Crea una con «Nueva regla» o prueba la pestaña «Escribir».</p>
+                )}
+                {!canBuildRules && (
+                  <p className="recipe-editor__hint">Registra al menos un sensor y un equipo para armar reglas.</p>
+                )}
+
+                {device.rules.map((rule, i) => {
+                  const editable = canEditInWizard(rule, registry);
+                  const hasError = rulesWithErrors.has(rule.id);
+                  return (
+                    <div
+                      key={rule.id}
+                      className={`recipe-editor__rule${hasError ? " recipe-editor__rule--error" : ""}`}
+                      style={{ "--i": i } as React.CSSProperties}
+                    >
+                      <div className="recipe-editor__rule-header">
+                        <span className="recipe-editor__rule-number">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="recipe-editor__rule-name">{rule.name}</span>
+                        <button
+                          onClick={() => setWizard({ rule })}
+                          disabled={!editable}
+                          title={editable ? "Editar esta regla" : "Esta regla es muy elaborada para el asistente; puedes quitarla y armarla de nuevo."}
+                          aria-label="Editar esta regla"
+                          className="recipe-editor__edit"
+                        >
+                          <EditIcon size={16} />
+                        </button>
+                        <button
+                          onClick={() => removeRule(rule.id)}
+                          aria-label="Quitar esta regla"
+                          title="Quitar esta regla"
+                          className="recipe-editor__remove"
+                        >
+                          <RemoveIcon size={16} />
+                        </button>
+                      </div>
+                      {conditionList(rule.condition).map(({ comparison, join }, index) => (
+                        <ConditionControl
+                          key={index}
+                          comparison={comparison}
+                          join={join}
+                          registry={registry}
+                          onChange={(value) => adjustThreshold(rule.id, index, value)}
+                        />
+                      ))}
+                      {hasError && (
+                        <p className="recipe-editor__rule-error">
+                          <WarningIcon size={14} /> Error semántico: revísalo en la pestaña «Análisis».
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {alwaysOn.length > 0 && (
+                  <p className="recipe-editor__notice" role="status">
+                    <WarningIcon size={16} />
+                    <span>
+                      Ninguna regla apaga: <strong>{alwaysOn.join(", ")}</strong>. Cuando se encienda, se quedará así. Agrega una regla que lo apague.
+                    </span>
+                  </p>
+                )}
+
+                {suggestions.length > 0 && (
+                  <>
+                    <p className="recipe-editor__subhead">Sugerencias para tu dispositivo</p>
+                    {suggestions.map((rule) => (
+                      <button key={rule.id} className="recipe-editor__suggestion" onClick={() => addSuggestion(rule)}>
+                        <PlusIcon size={16} />
+                        <span>{rule.name}</span>
+                      </button>
+                    ))}
+                  </>
+                )}
+              </div>
+
+              {wizard && (
+                <RuleWizard
+                  key={wizard.rule?.id ?? "new"}
+                  registry={registry}
+                  initialRule={wizard.rule}
+                  onComplete={saveRule}
+                  onCancel={() => setWizard(null)}
+                />
+              )}
+            </section>
+
+            <OutputPanel program={device.rules.length > 0 ? program : null} registry={registry} />
           </div>
         </div>
-
-        <section className="recipe-editor__card" aria-labelledby="recipe-editor-rules">
-          <div className="recipe-editor__card-head">
-            <h2 id="recipe-editor-rules">Mis reglas</h2>
-            <button className="recipe-editor__add" onClick={() => setWizard({})} disabled={!canBuildRules}>
-              <PlusIcon size={16} />
-              Nueva regla
-            </button>
-          </div>
-
-          {device.rules.length === 0 && (
-            <p className="recipe-editor__hint">Aún no hay reglas. Crea una con «Nueva regla» o prueba la pestaña «Escribir».</p>
-          )}
-          {!canBuildRules && (
-            <p className="recipe-editor__hint">Registra al menos un sensor y un equipo para armar reglas.</p>
-          )}
-
-          {device.rules.length > 0 && (
-            <div className="recipe-editor__rules">
-              {device.rules.map((rule, i) => {
-                const editable = canEditInWizard(rule, registry);
-                const hasError = rulesWithErrors.has(rule.id);
-                return (
-                  <div
-                    key={rule.id}
-                    className={`recipe-editor__rule${hasError ? " recipe-editor__rule--error" : ""}`}
-                    style={{ "--i": i } as React.CSSProperties}
-                  >
-                    <div className="recipe-editor__rule-header">
-                      <span className="recipe-editor__rule-number">{String(i + 1).padStart(2, "0")}</span>
-                      <span className="recipe-editor__rule-name">{rule.name}</span>
-                      <button
-                        onClick={() => setWizard({ rule })}
-                        disabled={!editable}
-                        title={editable ? undefined : "Esta regla es muy elaborada para el asistente; puedes quitarla y armarla de nuevo."}
-                        aria-label="Editar esta regla"
-                        className="recipe-editor__edit"
-                      >
-                        <EditIcon size={16} />
-                      </button>
-                      <button onClick={() => removeRule(rule.id)} aria-label="Quitar esta regla" className="recipe-editor__remove">
-                        <RemoveIcon size={16} />
-                      </button>
-                    </div>
-                    {conditionList(rule.condition).map(({ comparison, join }, index) => (
-                      <ConditionControl
-                        key={index}
-                        comparison={comparison}
-                        join={join}
-                        registry={registry}
-                        onChange={(value) => adjustThreshold(rule.id, index, value)}
-                      />
-                    ))}
-                    {hasError && (
-                      <p className="recipe-editor__rule-error">
-                        <WarningIcon size={14} /> Error semántico: revísalo en la pestaña «Análisis».
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {alwaysOn.length > 0 && (
-            <p className="recipe-editor__notice" role="status">
-              <WarningIcon size={16} />
-              <span>
-                Ninguna regla apaga: <strong>{alwaysOn.join(", ")}</strong>. Cuando se encienda, se quedará así. Agrega una regla que lo apague.
-              </span>
-            </p>
-          )}
-
-          {suggestions.length > 0 && (
-            <>
-              <p className="recipe-editor__subhead">Sugerencias para tu dispositivo</p>
-              <div className="recipe-editor__suggestions">
-                {suggestions.map((rule) => (
-                  <button key={rule.id} className="recipe-editor__suggestion" onClick={() => addSuggestion(rule)}>
-                    <PlusIcon size={16} />
-                    <span>{rule.name}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {wizard && (
-            <RuleWizard
-              key={wizard.rule?.id ?? "new"}
-              registry={registry}
-              initialRule={wizard.rule}
-              onComplete={saveRule}
-              onCancel={() => setWizard(null)}
-            />
-          )}
-        </section>
-
-        <OutputPanel program={device.rules.length > 0 ? program : null} registry={registry} />
 
         <UploadBar code={cppCode} blocked={uploadBlocked} />
       </div>

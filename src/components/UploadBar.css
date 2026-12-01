@@ -1,19 +1,17 @@
-/* Pie fijo de la pantalla de reglas: subir el programa a la placa. */
+/* Pie fijo de la pantalla de reglas: subir el programa a la placa. Mismo
+   estilo que el pie de "Sensores y equipos" (barra blanca a todo el ancho). */
 .upload-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin-top: auto;
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 24px;
-  padding: 16px 0 20px;
-  background: var(--color-bg);
+  padding: 14px var(--page-gutter);
+  background: var(--color-surface);
   border-top: 1px solid var(--color-border);
 }
 
 .upload-bar__info {
+  flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -26,7 +24,7 @@
   height: 40px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius);
+  border-radius: 10px;
   background: var(--color-accent-bg);
   color: var(--color-accent);
 }
@@ -35,21 +33,28 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .upload-bar__text > strong {
   font-size: 14px;
   font-weight: 500;
+  line-height: 20px;
   color: var(--color-heading);
 }
 
 .upload-bar__text > span {
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--color-text-muted);
 }
 
 .upload-bar--ok .upload-bar__text > strong {
   color: var(--color-accent);
+}
+
+.upload-bar--warning .upload-bar__icon {
+  background: var(--color-warning-bg);
 }
 
 .upload-bar--warning .upload-bar__icon,
@@ -71,22 +76,23 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
+  height: 44px;
   padding: 0 20px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   border: none;
   border-radius: var(--radius);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
   cursor: pointer;
 }
 
 .upload-bar__button:hover:not(:disabled) {
-  background: var(--color-accent-dark);
+  background: var(--color-primary-hover);
 }
 
 .upload-bar__button:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
 }

@@ -1,5 +1,5 @@
-/* --- Asistente de regla: ventana sobre "Mi dispositivo" con los pasos guiados
-   (¿Cuándo? → ¿Qué hago? → [¿Por cuánto?] → Confirmar). --- */
+/* --- Asistente de regla (Figma N06–N08): ventana sobre "Reglas y código" con
+   los pasos guiados (¿Cuándo? → ¿Qué hago? → [¿Por cuánto?] → Confirmar). --- */
 .wizard-overlay {
   position: fixed;
   inset: 0;
@@ -7,19 +7,19 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(34, 57, 46, 0.42);
+  background: rgba(14, 24, 19, 0.55);
   overscroll-behavior: contain;
 }
 
 .wizard {
-  width: min(680px, 100%);
+  width: min(640px, 100%);
   max-height: calc(100vh - 48px);
   display: flex;
   flex-direction: column;
-  padding: 28px;
+  overflow: hidden;
   background: var(--color-surface);
-  border-radius: var(--radius-card);
-  box-shadow: 0 24px 48px rgba(34, 57, 46, 0.18);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
   color: var(--color-text);
   animation: appear 0.2s ease;
 }
@@ -28,68 +28,124 @@
   outline: none;
 }
 
-.wizard__head h2 {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 500;
-  line-height: 1.3;
+/* En el tema oscuro la ventana se separa del fondo con un borde. */
+:root[data-theme="dark"] .wizard {
+  border: 1px solid var(--color-border);
 }
 
-/* --- Pasos como píldoras: la actual en verde, las hechas en verde claro --- */
+/* --- Cabecera: título, paso actual y cerrar --- */
+.wizard__head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px 20px 14px 24px;
+}
+
+.wizard__titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wizard__titles h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.3px;
+}
+
+.wizard__titles p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.wizard__close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+}
+
+.wizard__close:hover {
+  background: var(--color-border-soft);
+  color: var(--color-heading);
+}
+
+/* --- Pasos como píldoras unidas por una línea: la actual en lima, las
+   hechas en lima suave con palomita y las que faltan en gris --- */
 .wizard__progress {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin: 16px 0 0;
-  padding: 0;
+  margin: 0;
+  padding: 0 24px 18px;
   list-style: none;
 }
 
 .wizard__progress li {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 14px 0 5px;
-  border: 1px solid var(--color-border);
+}
+
+.wizard__progress li + li::before {
+  content: "";
+  width: 16px;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.wizard__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 6px;
   border-radius: 999px;
-  background: var(--color-surface);
-  font-size: 13px;
+  background: var(--color-border-soft);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
   color: var(--color-text-muted);
 }
 
 .wizard__progress-circle {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--color-border-soft);
+  background: var(--color-surface);
   font-size: 12px;
   font-weight: 500;
 }
 
-.wizard__progress li.current {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-weight: 500;
+.wizard__progress li.current .wizard__pill {
+  background: var(--lime);
+  color: #14211a;
 }
 
 .wizard__progress li.current .wizard__progress-circle {
-  background: var(--color-surface);
-  color: var(--color-accent);
+  background: #14211a;
+  color: var(--lime);
 }
 
-.wizard__progress li.done {
-  border-color: var(--color-accent-bg);
+.wizard__progress li.done .wizard__pill {
   background: var(--color-accent-bg);
-  color: var(--color-heading);
-}
-
-.wizard__progress li.done .wizard__progress-circle {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  color: var(--color-accent);
 }
 
 /* --- Cuerpo del paso: se desplaza si no cabe; el pie queda siempre a la vista --- */
@@ -99,65 +155,81 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-top: 20px;
+  gap: 14px;
+  padding: 0 24px 22px;
 }
 
-.wizard__step-head h3 {
+.wizard__intro {
   margin: 0;
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.35;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text);
 }
 
-.wizard__step-head p {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--color-text-muted);
-}
-
-/* --- Caja verde de la condición --- */
+/* --- Caja de la condición --- */
 .wizard__condition {
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 16px;
   background: var(--color-accent-bg);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 14%, transparent);
+  border: 1px solid var(--color-accent-border);
   border-radius: var(--radius-panel);
 }
 
 .wizard__condition-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* Claves del lenguaje (SI, Y, O, ENTONCES): fondo oscuro y letra lima. */
+.wizard__badge,
+.wizard__key {
+  flex: none;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--frame-sidebar);
+  color: var(--lime);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
 }
 
 .wizard__badge {
-  min-width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  margin-bottom: 10px;
+}
+
+.wizard__field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.wizard__field-label {
   font-size: 12px;
-  font-weight: 600;
+  line-height: 16px;
+  color: var(--color-text-muted);
 }
 
 /* Menú desplegable con forma de chip (sensor / condición). */
 .wizard__chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 10px;
+  gap: 8px;
+  height: 38px;
+  padding: 0 10px 0 12px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-accent-border);
   border-radius: var(--radius);
   font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
   color: var(--color-heading);
 }
 
@@ -168,6 +240,7 @@
 
 .wizard__chip svg {
   flex: none;
+  color: var(--color-accent);
 }
 
 .wizard__chip-text {
@@ -177,8 +250,8 @@
   white-space: nowrap;
 }
 
-.wizard__chip-chevron {
-  color: var(--color-text-muted);
+.wizard__chip .wizard__chip-chevron {
+  color: var(--color-text);
   transition: transform 0.15s ease;
 }
 
@@ -187,7 +260,7 @@
 }
 
 /* Lista del chip: la misma superficie, borde y sombra que la ventana, con la
-   opción elegida en verde. Va en document.body, por eso position: fixed. */
+   opción elegida en lima oscuro. Va en document.body, por eso position: fixed. */
 .wizard__menu {
   position: fixed;
   z-index: 110;
@@ -200,7 +273,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
-  box-shadow: 0 12px 28px rgba(34, 57, 46, 0.14);
+  box-shadow: 0 12px 28px rgba(14, 24, 19, 0.16);
   animation: appear 0.12s ease;
 }
 
@@ -249,112 +322,74 @@
   margin-left: auto;
 }
 
-.wizard__type {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  color: var(--color-text-muted);
-}
-
-/* Interruptor de dos opciones: la elegida, en blanco con borde. */
+/* Interruptor de opciones: caja blanca con la elegida en lima. */
 .wizard__segmented {
   display: inline-flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent-border);
+  border-radius: 9px;
 }
 
 .wizard__segmented button {
-  height: 30px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 12px;
   background: transparent;
-  border: 1px solid transparent;
+  border: none;
   border-radius: 6px;
-  font-size: 13px;
-  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--color-text);
 }
 
-.wizard__segmented button:hover {
-  color: var(--color-heading);
+.wizard__segmented button:hover:not(.selected) {
+  background: var(--color-accent-bg);
 }
 
 .wizard__segmented button.selected {
-  background: var(--color-surface);
-  border-color: var(--color-border);
-  color: var(--color-heading);
-  font-weight: 500;
+  background: var(--lime);
+  color: #14211a;
 }
 
 .wizard__value-row {
   display: flex;
   align-items: center;
-  gap: 16px;
-}
-
-.wizard__value {
-  flex: none;
-  min-width: 52px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  padding: 0 10px;
-  border-radius: 6px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  gap: 8px;
 }
 
 .wizard__number {
-  width: 120px;
-  height: 34px;
-  padding: 0 10px;
+  width: 96px;
+  height: 40px;
+  padding: 0 12px;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  color: var(--color-heading);
+  border: 1.5px solid var(--lime);
   border-radius: var(--radius);
   font-size: 14px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
 .wizard__number:focus {
   outline: none;
-  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 30%, transparent);
 }
 
 .wizard__unit {
   font-size: 14px;
-  color: var(--color-heading);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-text-muted);
 }
 
-/* Slider del asistente: pista fina y botón redondo (el de "Mis reglas" es cuadrado). */
-.wizard .wizard__slider::-webkit-slider-runnable-track {
-  height: 4px;
-  background: linear-gradient(
-    to right,
-    var(--color-accent) 0%,
-    var(--color-accent) var(--fill, 0%),
-    var(--color-scrollbar) var(--fill, 0%),
-    var(--color-scrollbar) 100%
-  );
-}
-
-.wizard .wizard__slider::-webkit-slider-thumb {
-  margin-top: -7px;
-  border-radius: 50%;
-}
-
-.wizard .wizard__slider::-moz-range-track {
-  height: 4px;
-  background: var(--color-scrollbar);
-}
-
-.wizard .wizard__slider::-moz-range-progress {
-  height: 4px;
-}
-
-.wizard .wizard__slider::-moz-range-thumb {
-  border-radius: 50%;
+.wizard__range {
+  margin-left: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
 }
 
 /* --- Segunda condición: la otra queda plegada en una línea --- */
@@ -365,8 +400,8 @@
   gap: 12px;
   padding: 10px 14px;
   background: var(--color-accent-bg);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
+  border: 1px solid var(--color-accent-border);
+  border-radius: 10px;
   font-size: 14px;
   color: var(--color-heading);
   text-align: left;
@@ -388,24 +423,18 @@
   gap: 12px;
 }
 
-.wizard__join .wizard__segmented {
-  padding: 3px;
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
 .wizard__link {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 0;
+  padding: 2px 0;
   background: none;
   border: none;
   border-radius: 0;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
   color: var(--color-accent);
 }
 
@@ -414,11 +443,12 @@
 }
 
 .wizard__link--muted {
-  font-weight: 400;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--color-text-muted);
 }
 
-/* --- Paso 2: tarjetas con círculo de selección --- */
+/* --- Paso 2: tarjetas de opción; la elegida en lima suave con palomita --- */
 .wizard__choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -430,43 +460,44 @@
 }
 
 .wizard__choice {
+  min-width: 0;
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 12px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
+  border-radius: 10px;
   text-align: left;
 }
 
 .wizard__choice:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-border);
 }
 
 .wizard__choice.selected {
+  padding: 11.5px;
   background: var(--color-accent-bg);
-  border-color: var(--color-accent);
+  border: 1.5px solid var(--lime);
 }
 
-.wizard__radio {
+.wizard__choice-icon {
   flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
-  border: 1.5px solid var(--color-scrollbar);
-  border-radius: 50%;
-  color: var(--color-on-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
 }
 
-.wizard__choice.selected .wizard__radio {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+.wizard__choice.selected .wizard__choice-icon {
+  background: var(--color-surface);
 }
 
 .wizard__choice-text {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -476,20 +507,40 @@
 .wizard__choice-text strong {
   font-size: 14px;
   font-weight: 500;
+  line-height: 20px;
   color: var(--color-heading);
+  overflow-wrap: anywhere;
 }
 
 .wizard__choice-text span {
   font-size: 12px;
-  line-height: 1.35;
+  line-height: 16px;
   color: var(--color-text-muted);
 }
 
+.wizard__choice.selected .wizard__choice-text span {
+  color: var(--color-accent);
+}
+
+.wizard__check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--lime);
+  color: #14211a;
+}
+
 .wizard__sublabel {
-  margin: 4px 0 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-heading);
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 /* --- Paso "¿Por cuánto?" --- */
@@ -498,35 +549,62 @@
   align-items: center;
   gap: 10px;
   font-size: 14px;
+  font-weight: 500;
   color: var(--color-heading);
 }
 
-/* --- Confirmar: la regla en palabras, dentro de la caja verde --- */
+/* --- Confirmar: la regla en palabras, dentro de la caja lima suave --- */
 .wizard__summary {
   margin: 0;
-  padding: 18px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
   background: var(--color-accent-bg);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 14%, transparent);
+  border: 1px solid var(--color-accent-border);
   border-radius: var(--radius-panel);
-  font-size: 15px;
-  line-height: 1.6;
+}
+
+.wizard__summary-text {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
   color: var(--color-heading);
+  overflow-wrap: anywhere;
 }
 
-.wizard__summary-key {
-  font-weight: 700;
+/* El nombre automático de la regla empieza en minúscula ("humedad del suelo…"):
+   en el resumen se muestra con mayúscula inicial. */
+.wizard__summary-text--condition::first-letter {
+  text-transform: uppercase;
 }
 
-/* Revisión del analizador semántico bajo el resumen: verde si la regla tiene
-   sentido, roja con cada error (categoría y regla) si no. */
+/* Revisión del analizador semántico bajo el resumen: tranquila si la regla
+   tiene sentido, roja con cada error (categoría y regla) si no. */
 .wizard__review {
-  margin-top: 12px;
-  padding: 12px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface);
-  font-size: 14px;
+  border-radius: 10px;
+  background: var(--color-surface-soft);
   color: var(--color-heading);
+}
+
+.wizard__review-icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-accent);
+}
+
+.wizard__review-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .wizard__review p {
@@ -534,32 +612,25 @@
 }
 
 .wizard__review-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  font-size: 14px;
   font-weight: 500;
-}
-
-.wizard__review-title svg {
-  flex: none;
-  color: var(--color-accent);
-}
-
-.wizard__review > .wizard__review-detail {
-  margin-top: 6px;
+  line-height: 20px;
 }
 
 .wizard__review-detail {
-  font-size: 12.5px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--color-text-muted);
 }
 
 .wizard__review ul {
-  margin: 8px 0;
-  padding-left: 20px;
+  margin: 4px 0;
+  padding-left: 18px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .wizard__review--error {
@@ -568,62 +639,85 @@
   color: var(--color-error);
 }
 
-.wizard__review--error .wizard__review-title svg {
+.wizard__review--error .wizard__review-icon,
+.wizard__review--error .wizard__review-detail {
   color: var(--color-error);
 }
 
 /* --- Pie: Cancelar a la izquierda; Atrás y Siguiente / Guardar a la derecha --- */
 .wizard__footer {
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 24px;
+  gap: 10px;
+  padding: 14px 20px 14px 24px;
+  background: var(--color-surface-soft);
+  border-top: 1px solid var(--color-border-soft);
 }
 
-.wizard__footer .wizard__link {
-  align-self: center;
+.wizard__cancel {
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+
+.wizard__cancel:hover {
+  color: var(--color-heading);
 }
 
 .wizard__footer-actions {
+  margin-left: auto;
   display: flex;
   gap: 10px;
 }
 
-.wizard__back {
-  height: 38px;
-  padding: 0 14px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+.wizard__back,
+.wizard__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
   border-radius: var(--radius);
   font-size: 14px;
-  font-weight: 500;
-  color: var(--color-heading);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.wizard__back {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
 }
 
 .wizard__back:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-bg);
 }
 
 .wizard__next {
-  height: 38px;
-  padding: 0 18px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   border: none;
-  border-radius: var(--radius);
-  font-size: 14px;
-  font-weight: 500;
 }
 
 .wizard__next:hover:not(:disabled) {
-  background: var(--color-accent-dark);
+  background: var(--color-primary-hover);
 }
 
 /* "Guardar de todos modos": la regla tiene errores semánticos. */
 .wizard__next--error,
 .wizard__next--error:hover:not(:disabled) {
   background: var(--color-error);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .wizard__next--error {
+  color: #14211a;
 }
 
 .wizard__next--error:hover:not(:disabled) {
