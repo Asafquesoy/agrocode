@@ -37,6 +37,7 @@
   --color-bg: #f3f5f0;
   --color-surface: #ffffff;
   --color-card: #fafbf7;
+  --color-surface-soft: #f8faf6;
   --color-border: #e1e6db;
   --color-border-soft: #ecefe8;
   --color-heading: #14211a;
@@ -90,6 +91,7 @@
   --color-bg: #0f1914;
   --color-surface: #16231c;
   --color-card: #1a2920;
+  --color-surface-soft: #132019;
   --color-border: #263a2e;
   --color-border-soft: #203128;
   --color-heading: #f1f5ee;

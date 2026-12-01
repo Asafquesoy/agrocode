@@ -29,17 +29,28 @@ const STEPS = [
   },
 ];
 
+// "1 equipo", "2 equipos": la cantidad con la palabra en singular o plural.
+function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 function timeAgo(iso: string): string {
   const then = new Date(iso).getTime();
   if (!Number.isFinite(then) || then <= 0) return "";
   const minutes = Math.round((Date.now() - then) / 60000);
   if (minutes < 1) return "Editado hace un momento";
-  if (minutes < 60) return `Editado hace ${minutes} min`;
+  if (minutes < 60) return `Editado hace ${count(minutes, "minuto", "minutos")}`;
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `Editado hace ${hours} h`;
+  if (hours < 24) return `Editado hace ${count(hours, "hora", "horas")}`;
   const days = Math.round(hours / 24);
-  if (days < 30) return `Editado hace ${days} ${days === 1 ? "día" : "días"}`;
+  if (days < 30) return `Editado hace ${count(days, "día", "días")}`;
   return `Editado el ${new Date(then).toLocaleDateString("es-MX")}`;
+}
+
+// Qué se pierde al borrar un dispositivo, dicho en la confirmación.
+function deleteMessage(name: string, rules: number): string {
+  const what = rules === 0 ? "" : rules === 1 ? " y su regla" : ` y sus ${rules} reglas`;
+  return `Se borrará "${name}"${what}. No se puede deshacer.`;
 }
 
 function uniqueName(existing: string[]): string {
@@ -53,8 +64,8 @@ function uniqueName(existing: string[]): string {
 }
 
 // Marco de la app: barra lateral + la sección abierta. Al abrir la app sale
-// Inicio (la bienvenida, que también se ve mientras no haya dispositivos); desde
-// ahí o desde la barra lateral se pasa a la lista de dispositivos guardados.
+// Inicio (la bienvenida); desde ahí o desde la barra lateral se pasa a la lista
+// de dispositivos guardados (sin ninguno, solo trae la tarjeta para crear uno).
 // Elegir uno (o crear uno nuevo) abre su editor; al volver, la lista se recarga
 // con lo último guardado.
 export function DeviceHome() {
@@ -129,9 +140,9 @@ export function DeviceHome() {
     setSection(target);
   }
 
-  const showWelcome = entries !== null && !loadError && (section === "home" || entries.length === 0);
-  const count = entries?.length ?? 0;
-  const activeSection: Section = open ? "devices" : showWelcome ? "home" : section;
+  const showWelcome = entries !== null && !loadError && section === "home";
+  const total = entries?.length ?? 0;
+  const activeSection: Section = open ? "devices" : section;
 
   // Inicio (bienvenida) o la lista de dispositivos guardados.
   function renderHome() {
@@ -143,8 +154,8 @@ export function DeviceHome() {
               <h1>Mis dispositivos</h1>
               <p>Un lugar para conectar tu cultivo, monitorear su entorno y automatizar su cuidado.</p>
             </div>
-            {entries && entries.length > 0 && (
-              <button className="device-home__new" onClick={() => void createDevice()}>
+            {entries && (
+              <button className="device-home__new device-home__new--compact" onClick={() => void createDevice()}>
                 <PlusIcon size={16} /> Nuevo dispositivo
               </button>
             )}
@@ -169,7 +180,7 @@ export function DeviceHome() {
             <section className="device-home__hero" aria-labelledby="device-home-welcome">
               <div className="device-home__hero-text">
                 <p className="device-home__eyebrow">Tu campo, más conectado</p>
-                {count === 0 ? (
+                {total === 0 ? (
                   <>
                     <h2 id="device-home-welcome">Aún no tienes dispositivos</h2>
                     <p className="device-home__lead">
@@ -184,7 +195,7 @@ export function DeviceHome() {
                   <>
                     <h2 id="device-home-welcome">Qué gusto verte de nuevo</h2>
                     <p className="device-home__lead">
-                      Tienes {count} {count === 1 ? "dispositivo guardado" : "dispositivos guardados"}. Entra para revisar
+                      Tienes {count(total, "dispositivo guardado", "dispositivos guardados")}. Entra para revisar
                       tu cultivo, tus sensores y tus reglas, o crea uno nuevo.
                     </p>
                     <div className="device-home__actions">
@@ -225,55 +236,76 @@ export function DeviceHome() {
           </>
         )}
 
-        {!showWelcome && entries && entries.length > 0 && (
+        {!showWelcome && entries && (
           <ul className="device-home__list">
             {entries.map((entry) =>
               entry.ok ? (
                 <li key={entry.stored.id} className="device-home__card">
                   <button className="device-home__open" onClick={() => setOpen(entry.stored)}>
-                    <span className="device-home__name">{entry.stored.device.name.trim() || "Mi dispositivo"}</span>
-                    <span className="device-home__crop">
-                      <CropIcon size={14} />
-                      <span>{entry.stored.device.crop.trim() || "Sin cultivo todavía"}</span>
+                    <span className="device-home__badge">
+                      <CropIcon size={20} />
                     </span>
-                    <span className="device-home__meta">
-                      {entry.stored.device.sensors.length} sensores · {entry.stored.device.actuators.length} equipos ·{" "}
-                      {entry.stored.device.rules.length} reglas
+                    <span className="device-home__texts">
+                      <span className="device-home__name">{entry.stored.device.name.trim() || "Mi dispositivo"}</span>
+                      <span className="device-home__crop">{entry.stored.device.crop.trim() || "Sin cultivo todavía"}</span>
                     </span>
-                    <span className="device-home__meta">{timeAgo(entry.stored.updatedAt)}</span>
+                    <span className="device-home__foot">
+                      <span className="device-home__summary">
+                        {count(entry.stored.device.sensors.length, "sensor", "sensores")} ·{" "}
+                        {count(entry.stored.device.actuators.length, "equipo", "equipos")} ·{" "}
+                        {count(entry.stored.device.rules.length, "regla", "reglas")}
+                      </span>
+                      <span className="device-home__meta">{timeAgo(entry.stored.updatedAt)}</span>
+                    </span>
                   </button>
                   <button
                     className="device-home__remove"
                     aria-label={`Eliminar ${entry.stored.device.name}`}
+                    title="Eliminar dispositivo"
                     onClick={() => setPendingDelete(entry.stored.id)}
                   >
                     <RemoveIcon size={16} />
                   </button>
                   {pendingDelete === entry.stored.id && (
-                    <div className="device-home__confirm">
-                      Se borrará "{entry.stored.device.name}" y sus {entry.stored.device.rules.length} reglas. No se puede
-                      deshacer.
-                      <button onClick={() => void confirmDelete(entry.stored.id)}>Eliminar</button>
-                      <button onClick={() => setPendingDelete(null)}>Cancelar</button>
+                    <div className="device-home__confirm" role="alert">
+                      <p>{deleteMessage(entry.stored.device.name.trim() || "Mi dispositivo", entry.stored.device.rules.length)}</p>
+                      <div className="device-home__confirm-actions">
+                        <button className="device-home__confirm-delete" onClick={() => void confirmDelete(entry.stored.id)}>
+                          Eliminar
+                        </button>
+                        <button onClick={() => setPendingDelete(null)}>Cancelar</button>
+                      </div>
                     </div>
                   )}
                 </li>
               ) : (
                 <li key={entry.id} className="device-home__card device-home__card--broken">
                   <div className="device-home__open">
-                    <span className="device-home__name">
-                      <WarningIcon size={16} /> No se pudo abrir un dispositivo
+                    <span className="device-home__badge">
+                      <WarningIcon size={20} />
                     </span>
-                    <span className="device-home__meta">{entry.error}</span>
+                    <span className="device-home__texts">
+                      <span className="device-home__name">No se pudo abrir un dispositivo</span>
+                      <span className="device-home__error">{entry.error}</span>
+                    </span>
                   </div>
-                  <button className="device-home__remove" aria-label="Eliminar este archivo" onClick={() => setPendingDelete(entry.id)}>
+                  <button
+                    className="device-home__remove"
+                    aria-label="Eliminar este archivo"
+                    title="Eliminar este archivo"
+                    onClick={() => setPendingDelete(entry.id)}
+                  >
                     <RemoveIcon size={16} />
                   </button>
                   {pendingDelete === entry.id && (
-                    <div className="device-home__confirm">
-                      Se eliminará este archivo dañado. No se puede deshacer.
-                      <button onClick={() => void confirmDelete(entry.id)}>Eliminar</button>
-                      <button onClick={() => setPendingDelete(null)}>Cancelar</button>
+                    <div className="device-home__confirm" role="alert">
+                      <p>Se eliminará este archivo dañado. No se puede deshacer.</p>
+                      <div className="device-home__confirm-actions">
+                        <button className="device-home__confirm-delete" onClick={() => void confirmDelete(entry.id)}>
+                          Eliminar
+                        </button>
+                        <button onClick={() => setPendingDelete(null)}>Cancelar</button>
+                      </div>
                     </div>
                   )}
                 </li>
@@ -281,7 +313,11 @@ export function DeviceHome() {
             )}
             <li className="device-home__add">
               <button onClick={() => void createDevice()}>
-                <PlusIcon size={20} /> Nuevo dispositivo
+                <span className="device-home__add-icon">
+                  <PlusIcon size={20} />
+                </span>
+                <span className="device-home__add-title">Nuevo dispositivo</span>
+                <span className="device-home__add-text">Empieza con tu cultivo, sensores y equipos.</span>
               </button>
             </li>
           </ul>

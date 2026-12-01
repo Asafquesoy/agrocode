@@ -11,7 +11,7 @@ import {
   Bell,
   Plug,
   Timer,
-  Trash,
+  Trash2,
   Upload,
   Pencil,
   ArrowLeft,
@@ -56,7 +56,7 @@ export const RainIcon = withThinStroke(CloudDrizzle);
 export const TemperatureIcon = withThinStroke(Thermometer);
 
 // --- Interfaz ---
-export const RemoveIcon = withThinStroke(Trash);
+export const RemoveIcon = withThinStroke(Trash2);
 export const EditIcon = withThinStroke(Pencil);
 export const ArrowIcon = withThinStroke(ArrowRight);
 export const BackIcon = withThinStroke(ArrowLeft);
