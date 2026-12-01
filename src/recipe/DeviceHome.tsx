@@ -77,6 +77,8 @@ export function DeviceHome() {
   const [section, setSection] = useState<Section>("home");
   // Guardado pendiente del editor abierto (lo registra RecipeEditor).
   const flushEditor = useRef<(() => Promise<void>) | null>(null);
+  // Lugar de la barra lateral donde el editor pinta "Dispositivo abierto".
+  const [deviceSlot, setDeviceSlot] = useState<HTMLDivElement | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -142,7 +144,7 @@ export function DeviceHome() {
 
   const showWelcome = entries !== null && !loadError && section === "home";
   const total = entries?.length ?? 0;
-  const activeSection: Section = open ? "devices" : section;
+  const activeSection: Section | null = open ? null : section;
 
   // Inicio (bienvenida) o la lista de dispositivos guardados.
   function renderHome() {
@@ -328,10 +330,10 @@ export function DeviceHome() {
 
   return (
     <>
-      <Sidebar section={activeSection} onNavigate={(target) => void navigate(target)} />
+      <Sidebar section={activeSection} onNavigate={(target) => void navigate(target)} deviceSlot={setDeviceSlot} />
       <section className="app__content">
         {open ? (
-          <RecipeEditor key={open.id} stored={open} onBack={backToList} flushRef={flushEditor} />
+          <RecipeEditor key={open.id} stored={open} onBack={backToList} flushRef={flushEditor} sidebarSlot={deviceSlot} />
         ) : (
           renderHome()
         )}
