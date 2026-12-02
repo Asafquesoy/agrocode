@@ -3,6 +3,7 @@
 // intermediateCode.ts, que ya pasó por el gate semántico. Pines, nombres y
 // unidades salen del registro del dispositivo (device.ts).
 import type { Program } from "./ast.ts";
+import { findSensorVariant } from "./catalog.ts";
 import type { DeviceRegistry, RegistrySensor } from "./device.ts";
 import type { SensorValueType } from "./inferTypes.ts";
 import { generateIntermediateCode, type IRProgram, type IRRuleBlock, type Quadruple } from "./intermediateCode.ts";
@@ -75,7 +76,34 @@ function ruleToCpp(ir: IRProgram, block: IRRuleBlock, i2cIds: Set<string>): stri
   return `  // Regla: ${commentSafe(block.name)}${windowComment}\n${body}`;
 }
 
-// Línea de lectura de un sensor según su modo y el tipo inferido de sus reglas:
+// Lectura de un sensor de suelo o de lluvia: la lectura cruda va de "seco" a
+// "mojado" según el sensor que dijo tener el agricultor (catalog.ts), casi
+// siempre de mayor a menor, y se pasa a min..max sin salirse del rango. Se lee
+// una sola vez en `crudo_` porque constrain() es una macro que repite su argumento.
+//   ENTERO   -> int   + constrain(map(crudo, seco, mojado, min, max))
+//   DECIMAL  -> float + constrain(min + (crudo - seco) * (max - min) / (mojado - seco))
+//   BOOLEANO -> bool  + mojado o lloviendo si pasa de la mitad del camino
+function calibratedReadingToCpp(sensor: RegistrySensor, type: SensorValueType, raw: { dry: number; wet: number }): string {
+  const { id, min, max } = sensor;
+  const unit = sensor.unit || "%";
+  const lines = [`  int crudo_${id} = analogRead(PIN_${id}); // seco ≈ ${raw.dry}, mojado ≈ ${raw.wet}`];
+  if (type === "BOOLEANO") {
+    lines.push(`  bool lectura_${id} = map(crudo_${id}, ${raw.dry}, ${raw.wet}, 0, 100) >= 50; // 1 = mojado o lloviendo`);
+  } else if (type === "DECIMAL") {
+    const span = max - min;
+    const scaled =
+      raw.dry >= raw.wet
+        ? `(${raw.dry} - crudo_${id}) * ${span} / ${raw.dry - raw.wet}.0`
+        : `(crudo_${id} - ${raw.dry}) * ${span} / ${raw.wet - raw.dry}.0`;
+    lines.push(`  float lectura_${id} = constrain(${min} + ${scaled}, ${min}, ${max}); // en ${unit}`);
+  } else {
+    lines.push(`  int lectura_${id} = constrain(map(crudo_${id}, ${raw.dry}, ${raw.wet}, ${min}, ${max}), ${min}, ${max}); // en ${unit}`);
+  }
+  return lines.join("\n");
+}
+
+// Línea de lectura de un sensor según su modo y el tipo inferido de sus reglas.
+// Suelo y lluvia van por calibratedReadingToCpp; un analógico sin calibrar:
 //   ENTERO   -> int   + map(analogRead, 0, 4095, min, max)
 //   DECIMAL  -> float + min + analogRead * (max - min) / 4095.0
 //   BOOLEANO -> bool  + digitalRead
@@ -86,6 +114,16 @@ function readingToCpp(sensor: RegistrySensor, type: SensorValueType): string {
     const raw = sensor.kind === "AIR_HUMIDITY" ? "aht20_humedad" : "aht20_temperatura";
     const value = type === "DECIMAL" ? `float lectura_${sensor.id} = ${raw}` : `int lectura_${sensor.id} = (int)round(${raw})`;
     return `  ${value}; // ${name} en ${sensor.unit}`;
+  }
+  if (sensor.raw) {
+    const variant = sensor.raw.variant === null ? undefined : findSensorVariant(sensor.raw.variant);
+    const which =
+      variant === undefined
+        ? "sensor sin elegir: valores comunes, pueden no ser exactos"
+        : variant.approximate
+          ? "sensor desconocido: valores comunes, pueden no ser exactos"
+          : `sensor: ${variant.label}`;
+    return `  // ${name} (${which})\n${calibratedReadingToCpp(sensor, type, sensor.raw)}`;
   }
   const unit = sensor.unit || "%";
   if (type === "BOOLEANO") {

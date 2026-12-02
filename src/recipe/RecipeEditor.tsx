@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { Rule } from "../compiler/ast";
 import { generateCpp } from "../compiler/cppGenerator";
-import { deviceRegistry, deviceToProgram, type Device } from "../compiler/device";
+import { deviceRegistry, deviceToProgram, sensorsMissingVariant, type Device } from "../compiler/device";
 import type { StoredDevice } from "../compiler/deviceFile";
 import { blockingErrors, checkProgram } from "../compiler/typeChecker";
 import { pendingSuggestions, withSuggestion } from "./suggestions";
@@ -79,6 +79,10 @@ export function RecipeEditor({
 
   // Equipos que se quedarían encendidos, con el nombre que ve el agricultor.
   const alwaysOn = neverTurnedOff(device.rules).flatMap((id) => device.actuators.filter((a) => a.id === id).map((a) => a.name));
+
+  // Sensores de suelo o de lluvia sin decir cuál son (p. ej. guardados antes de
+  // la pregunta): el programa usa valores comunes hasta que lo elija.
+  const missingVariant = sensorsMissingVariant(device).map((s) => s.name);
 
   const canBuildRules = device.sensors.length > 0 && device.actuators.length > 0;
 
@@ -179,6 +183,18 @@ export function RecipeEditor({
               </div>
 
               <div className="recipe-editor__panel-body">
+                {missingVariant.length > 0 && (
+                  <div className="recipe-editor__notice" role="status">
+                    <WarningIcon size={16} />
+                    <span>
+                      Falta decirnos qué sensor tienes en <strong>{missingVariant.join(", ")}</strong>. Mientras tanto usamos
+                      los valores más comunes y la lectura puede no ser exacta.
+                      <button className="recipe-editor__notice-action" onClick={() => setView("SETUP")}>
+                        Elegir mi sensor
+                      </button>
+                    </span>
+                  </div>
+                )}
                 {device.rules.length === 0 && (
                   <p className="recipe-editor__hint">Aún no hay reglas. Crea una con «Nueva regla» o prueba la pestaña «Escribir».</p>
                 )}

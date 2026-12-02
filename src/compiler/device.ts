@@ -4,11 +4,15 @@
 import type { Expr, Program, Rule } from "./ast.ts";
 import { usedDeclarations } from "./ast.ts";
 import {
+  DEFAULT_SENSOR_VARIANT,
   SENSOR_KINDS,
   findActuatorKind,
   findSensorKind,
+  findSensorVariant,
+  kindHasVariants,
   type ActuatorKindId,
   type SensorKindId,
+  type SensorVariantId,
 } from "./catalog.ts";
 import { KEYWORDS } from "./lexer.ts";
 import { nextFreePin } from "./pins.ts";
@@ -18,6 +22,9 @@ export interface RegisteredSensor {
   name: string; // nombre libre que ve el agricultor
   kind: SensorKindId;
   pin: number; // lo asigna pins.ts; la interfaz nunca lo muestra
+  // Cuál se parece a su sensor (solo suelo y lluvia, ver catalog.ts). Sin
+  // valor = todavía no se le preguntó: se usan los valores de "No sé cuál es".
+  variant?: SensorVariantId;
 }
 
 export interface RegisteredActuator {
@@ -46,6 +53,9 @@ export interface RegistrySensor {
   mode: "ANALOG" | "I2C";
   min: number;
   max: number;
+  // Lectura cruda en seco y en mojado, para pasarla a porcentaje (solo sensores
+  // con variante). `variant` null = el agricultor todavía no eligió.
+  raw?: { dry: number; wet: number; variant: SensorVariantId | null };
 }
 
 export interface RegistryActuator {
@@ -93,7 +103,12 @@ export function deviceRegistry(device: Device): DeviceRegistry {
     cropLabel: device.crop.trim() || "Sin nombre",
     sensors: device.sensors.map((s) => {
       const kind = findSensorKind(s.kind) ?? SENSOR_KINDS[0];
-      return { id: s.id, label: s.name, kind: kind.id, unit: kind.unit, pin: s.pin, mode: kind.mode, min: kind.min, max: kind.max };
+      const entry: RegistrySensor = { id: s.id, label: s.name, kind: kind.id, unit: kind.unit, pin: s.pin, mode: kind.mode, min: kind.min, max: kind.max };
+      if (kindHasVariants(kind.id)) {
+        const variant = findSensorVariant(s.variant ?? DEFAULT_SENSOR_VARIANT) ?? findSensorVariant(DEFAULT_SENSOR_VARIANT)!;
+        entry.raw = { dry: variant.dry, wet: variant.wet, variant: s.variant ?? null };
+      }
+      return entry;
     }),
     actuators: device.actuators.map((a) => ({ id: a.id, label: a.name, kind: a.kind, pin: a.pin })),
   };
@@ -154,6 +169,20 @@ export function renameActuator(device: Device, id: string, name: string): Device
   const clean = name.trim();
   if (!clean) return device;
   return { ...device, actuators: device.actuators.map((a) => (a.id === id ? { ...a, name: clean } : a)) };
+}
+
+// Qué sensor tiene el agricultor (suelo o lluvia). Ignora tipos sin variantes.
+export function setSensorVariant(device: Device, id: string, variant: SensorVariantId): Device {
+  return {
+    ...device,
+    sensors: device.sensors.map((s) => (s.id === id && kindHasVariants(s.kind) ? { ...s, variant } : s)),
+  };
+}
+
+// Sensores a los que todavía hay que preguntarles cuál es (p. ej. los guardados
+// antes de que existiera la pregunta).
+export function sensorsMissingVariant(device: Device): RegisteredSensor[] {
+  return device.sensors.filter((s) => kindHasVariants(s.kind) && s.variant === undefined);
 }
 
 function exprUses(e: Expr, id: string): boolean {

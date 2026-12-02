@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ACTUATOR_KINDS, SENSOR_KINDS, findSensorKind } from "../compiler/catalog";
+import { ACTUATOR_KINDS, SENSOR_KINDS, findSensorKind, kindHasVariants, type SensorVariantId } from "../compiler/catalog";
 import {
   addActuator,
   addSensor,
@@ -8,6 +8,7 @@ import {
   renameActuator,
   renameSensor,
   rulesUsing,
+  setSensorVariant,
   suggestedName,
   type Device,
 } from "../compiler/device";
@@ -23,6 +24,7 @@ import {
 } from "../components/Icons";
 import type { SaveStatus } from "./useAutosave";
 import { Breadcrumb, SaveBadge } from "./PageHeader";
+import { SensorVariantPicker } from "./SensorVariantPicker";
 import "./DeviceSetup.css";
 
 type Role = "SENSOR" | "ACTUADOR";
@@ -50,6 +52,7 @@ interface AddedItem {
   id: string;
   name: string;
   kind: string;
+  variant?: SensorVariantId; // solo sensores de suelo y de lluvia
 }
 
 // "1 agregado", "2 agregados".
@@ -207,6 +210,14 @@ export function DeviceSetup({
                           >
                             <RemoveIcon size={16} />
                           </button>
+                          {isSensor && kindHasVariants(item.kind) && (
+                            <SensorVariantPicker
+                              sensorName={item.name}
+                              kind={item.kind}
+                              value={item.variant}
+                              onChange={(variant) => onChange(setSensorVariant(device, item.id, variant))}
+                            />
+                          )}
                           {pendingRemoval?.id === item.id && (
                             <div className="device-setup__confirm" role="alert">
                               <p>

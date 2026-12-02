@@ -5,7 +5,7 @@ aquí va lo que se irá agregando después. Cuando una mejora se termine, se mar
 
 ## 1. Saber qué sensor de suelo o de lluvia tiene el agricultor
 
-**Estado:** pendiente.
+**Estado:** Parte A hecha (2026-12-01); Parte B pendiente.
 
 **Problema.** Cada agricultor trae su propio sensor. El C++ generado supone que una lectura alta significa
 tierra mojada o lluvia, y que el sensor usa todo el rango (0 a 4095). Muchos sensores comunes hacen lo
@@ -15,13 +15,20 @@ tierra mojada y el porcentaje no sería real.
 **Límite.** No se puede detectar el modelo de forma automática: estos sensores solo mandan un voltaje y no se
 identifican.
 
-**Parte A — Preguntarle al agricultor con dibujos (primero).**
+**Parte A — Preguntarle al agricultor con dibujos (primero).** ✅ Hecha.
 - Al agregar un sensor de suelo o de lluvia, elige el que se parece al suyo: dos puntas de metal, paleta
   plana o placa con líneas.
 - Cada opción trae sus valores típicos en seco y en mojado, y con eso se calcula el porcentaje.
 - "No sé cuál es" usa el caso más común (seco = lectura alta) y avisa que puede no ser exacto.
 - Los dispositivos guardados antes de esta mejora deben seguir abriendo; se les pregunta qué sensor tienen.
 - No necesita la placa para desarrollarse.
+
+Cómo quedó: `SENSOR_VARIANTS` en `catalog.ts` (seco/mojado en lectura cruda del ESP32: dos puntas y placa
+4095/1500, paleta 3000/1200, "No sé" = los de las puntas); el sensor guarda `variant` y el archivo pasó a la
+versión 2 (los de la versión 1 abren sin variante). `SensorVariantPicker.tsx` hace la pregunta debajo del
+sensor y "Reglas y código" avisa si falta. El C++ pasa la lectura cruda de seco a mojado con `map`/`constrain`
+y "Llueve" (`= 1`) ahora es lectura mojada en vez de `digitalRead` en alto. Los valores típicos son una
+estimación: conviene revisarlos con un sensor real (de eso se encarga la Parte B).
 
 **Parte B — Calibración guiada (después).**
 - La app pide "deja el sensor seco y elige Medir" y luego "mételo en tierra mojada y elige Medir", guarda las

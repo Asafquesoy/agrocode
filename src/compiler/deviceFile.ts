@@ -3,7 +3,7 @@
 // archivos y se puede probar con node. Un archivo puede venir dañado o de una
 // versión distinta, así que al leerlo se sanea todo en vez de confiar en él.
 import type { Expr, Rule, Statement } from "./ast.ts";
-import { findActuatorKind, findSensorKind } from "./catalog.ts";
+import { findActuatorKind, findSensorKind, findSensorVariant, kindHasVariants } from "./catalog.ts";
 import {
   emptyDevice,
   toIdentifier,
@@ -15,7 +15,11 @@ import { resolvePinConflicts } from "./pins.ts";
 
 // Subir al cambiar el formato; un archivo con versión mayor se rechaza en vez
 // de interpretarlo mal.
-export const DEVICE_FILE_VERSION = 1;
+//   1: formato inicial.
+//   2: los sensores de suelo y de lluvia guardan qué sensor tiene el agricultor
+//      (`variant`). Los de la versión 1 se leen sin variante y la app se lo
+//      vuelve a preguntar.
+export const DEVICE_FILE_VERSION = 2;
 
 export interface StoredDevice {
   version: number;
@@ -157,7 +161,12 @@ export function parseStoredDevice(text: string, fileId: string): StoredDevice {
     const given = str(item.id);
     const id = given && VALID_IDENTIFIER.test(given) && !taken.includes(given) ? given : toIdentifier(name, taken);
     taken.push(id);
-    sensors.push({ id, name, kind: item.kind as RegisteredSensor["kind"], pin: typeof item.pin === "number" ? item.pin : -1 });
+    const sensor: RegisteredSensor = { id, name, kind: item.kind as RegisteredSensor["kind"], pin: typeof item.pin === "number" ? item.pin : -1 };
+    const variant = str(item.variant);
+    if (kindHasVariants(item.kind) && variant !== null && findSensorVariant(variant)) {
+      sensor.variant = variant as RegisteredSensor["variant"];
+    }
+    sensors.push(sensor);
   }
 
   const actuators: RegisteredActuator[] = [];
