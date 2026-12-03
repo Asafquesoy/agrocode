@@ -148,6 +148,34 @@
   outline-color: var(--lime);
 }
 
+/* Punto de "Cómo conectar": ámbar si falta, lima si ya está listo. */
+.sidebar__status {
+  flex: none;
+  margin-left: auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.sidebar__status--missing {
+  background: #e2b75c;
+  box-shadow: 0 0 0 3px #3a3119;
+}
+
+.sidebar__status--ok {
+  background: var(--lime);
+  box-shadow: 0 0 0 3px var(--frame-active);
+}
+
+.sidebar__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Apariencia: al fondo de la barra. */
 .sidebar__appearance {
   margin-top: auto;

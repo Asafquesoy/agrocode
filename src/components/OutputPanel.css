@@ -311,6 +311,38 @@
   flex: none;
 }
 
+/* Falta "Cómo conectar": aviso (no error) con el botón que lleva ahí. */
+.output-panel__blocked--connect {
+  align-items: flex-start;
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border-color: transparent;
+}
+
+.output-panel__blocked--connect svg {
+  margin-top: 2px;
+}
+
+.output-panel__blocked--connect > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.output-panel__blocked--connect strong {
+  color: var(--color-heading);
+  font-weight: 600;
+}
+
+.output-panel__blocked--connect span {
+  color: var(--color-text);
+}
+
+.output-panel__blocked--connect button {
+  margin-top: 6px;
+}
+
 /* --- Código intermedio (Figma N10): tabla de cuádruplos. Los nombres largos
    no se cortan: si no caben, la tabla se desplaza a lo ancho. --- */
 .output-panel__ir-scroll {

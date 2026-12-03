@@ -21,8 +21,19 @@ function uploadErrorText(message: string): string {
 
 // Pie fijo de la pantalla de reglas: detecta la placa y le sube el programa. El
 // agricultor no ve ni elige puertos. `blocked` dice por qué todavía no se puede
-// subir (sin reglas o con errores).
-export function UploadBar({ code, blocked }: { code: string; blocked: string | null }) {
+// subir (sin reglas, con errores o sin pasar por "Cómo conectar"); con
+// `action`, el botón lleva a resolverlo en vez de "Subir al ESP32".
+export function UploadBar({
+  code,
+  blocked,
+  blockedTitle,
+  action,
+}: {
+  code: string;
+  blocked: string | null;
+  blockedTitle?: string;
+  action?: { label: string; onClick: () => void };
+}) {
   const { available, ready, setReady } = useToolsReady();
   const { status, stage, progress, log, working, stale, start } = useCompileOperation<"prepared" | "uploaded">(code);
   // Placas ESP32 conectadas por USB (se revisan solas cada pocos segundos).
@@ -89,7 +100,7 @@ export function UploadBar({ code, blocked }: { code: string; blocked: string | n
             : "No se pudo preparar el programa. Revisa el detalle en la pestaña C++ con «Compilar para ESP32».";
       return { title: "Algo salió mal", text, tone: "error" };
     }
-    if (blocked) return { title: idleTitle, text: blocked, tone: "normal" };
+    if (blocked) return { title: blockedTitle ?? idleTitle, text: blocked, tone: action ? "warning" : "normal" };
     if (uploaded && !stale) {
       return { title: "Programa cargado en el ESP32", text: "Tu placa ya trabaja con estas reglas.", tone: "ok" };
     }
@@ -134,7 +145,11 @@ export function UploadBar({ code, blocked }: { code: string; blocked: string | n
           <span>{text}</span>
         </div>
       </div>
-      {available && ready === false ? (
+      {blocked && action && !working ? (
+        <button className="upload-bar__button" onClick={action.onClick}>
+          {action.label}
+        </button>
+      ) : available && ready === false ? (
         <button className="upload-bar__button" onClick={() => void prepare()} disabled={working}>
           Descargar herramientas
         </button>

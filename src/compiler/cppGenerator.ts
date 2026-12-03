@@ -7,7 +7,7 @@ import { findSensorVariant } from "./catalog.ts";
 import type { DeviceRegistry, RegistrySensor } from "./device.ts";
 import type { SensorValueType } from "./inferTypes.ts";
 import { generateIntermediateCode, type IRProgram, type IRRuleBlock, type Quadruple } from "./intermediateCode.ts";
-import { I2C_PIN, I2C_SCL_PIN } from "./pins.ts";
+import { DEFAULT_I2C } from "./pins.ts";
 
 // Los nombres los escribe el agricultor: nunca pueden romper una línea de comentario.
 function commentSafe(text: string): string {
@@ -197,6 +197,7 @@ export function irToCpp(ir: IRProgram, registry: DeviceRegistry): string {
 
   const analogSensors = sensors.filter(({ def }) => def.mode === "ANALOG");
   const usesI2c = sensors.length > analogSensors.length;
+  const i2c = registry.i2c ?? DEFAULT_I2C;
   const i2cIds = i2cSensorIds(registry);
   const toStop = actuatorsToStop(ir, i2cIds);
 
@@ -209,7 +210,7 @@ export function irToCpp(ir: IRProgram, registry: DeviceRegistry): string {
     "  Serial.begin(115200);",
     ...actuators.map((a) => `  pinMode(PIN_${a.id}, OUTPUT);`),
     ...analogSensors.map(({ def }) => `  pinMode(PIN_${def.id}, INPUT);`),
-    ...(usesI2c ? [`  Wire.begin(${I2C_PIN}, ${I2C_SCL_PIN}); // bus I2C: SDA, SCL`] : []),
+    ...(usesI2c ? [`  Wire.begin(${i2c.sda}, ${i2c.scl}); // bus I2C: SDA, SCL`] : []),
   ].join("\n");
 
   const readings = [

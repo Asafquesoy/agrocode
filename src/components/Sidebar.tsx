@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { DevicesIcon, FlowIcon, HomeIcon, MoonIcon, RulesIcon, SunIcon } from "./Icons";
+import { ConnectIcon, DevicesIcon, FlowIcon, HomeIcon, MoonIcon, RulesIcon, SunIcon } from "./Icons";
 import { useTheme } from "./useTheme";
 import "./Sidebar.css";
 
@@ -78,24 +78,28 @@ export function Sidebar({
   );
 }
 
-export type DeviceView = "SETUP" | "RULES";
+export type DeviceView = "SETUP" | "CONNECT" | "RULES";
 
-// Grupo "Dispositivo abierto": el nombre y el cultivo del dispositivo y sus dos
-// pantallas. Lo pinta RecipeEditor (con un portal) porque es quien conoce el
-// dispositivo en vivo y decide si se puede pasar a las reglas.
+// Grupo "Dispositivo abierto": el nombre y el cultivo del dispositivo y sus
+// tres pantallas; "Cómo conectar" dice si falta o ya está listo. Lo pinta
+// RecipeEditor (con un portal) porque es quien conoce el dispositivo en vivo y
+// decide si se puede salir de "Sensores y equipos".
 export function SidebarDevice({
   name,
   crop,
   view,
+  connected,
   onSelect,
 }: {
   name: string;
   crop: string;
   view: DeviceView;
+  connected: boolean | null; // null: sin aparatos, todavía no hay nada que conectar
   onSelect: (view: DeviceView) => void;
 }) {
   const items: { id: DeviceView; label: string; Icon: LucideIcon }[] = [
     { id: "SETUP", label: "Sensores y equipos", Icon: FlowIcon },
+    { id: "CONNECT", label: "Cómo conectar", Icon: ConnectIcon },
     { id: "RULES", label: "Reglas y código", Icon: RulesIcon },
   ];
   return (
@@ -114,6 +118,15 @@ export function SidebarDevice({
         >
           <Icon size={18} />
           <span>{label}</span>
+          {id === "CONNECT" && connected !== null && (
+            // "Cómo conectar" + una etiqueta no caben en el ancho de la barra: un punto de color.
+            <em
+              className={`sidebar__status sidebar__status--${connected ? "ok" : "missing"}`}
+              title={connected ? "Listo" : "Falta conectar"}
+            >
+              <span className="sidebar__sr">{connected ? "Listo" : "Falta"}</span>
+            </em>
+          )}
         </button>
       ))}
     </nav>

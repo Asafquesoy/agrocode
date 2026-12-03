@@ -16,12 +16,14 @@ import { canRegister, resolvePinConflicts } from "../compiler/pins";
 import {
   ACTUATOR_KIND_ICONS,
   ArrowIcon,
+  ConnectIcon,
   CropIcon,
   PlusIcon,
   RemoveIcon,
   RulesIcon,
   SENSOR_KIND_ICONS,
 } from "../components/Icons";
+import type { DeviceView } from "../components/Sidebar";
 import type { SaveStatus } from "./useAutosave";
 import { Breadcrumb, SaveBadge } from "./PageHeader";
 import { SensorVariantPicker } from "./SensorVariantPicker";
@@ -62,11 +64,13 @@ function addedLabel(n: number): string {
 
 // Sensores y equipos (Figma N04): el agricultor da nombre al dispositivo, dice
 // qué cultiva y da de alta sus sensores y equipos eligiendo de qué tipo son; lo
-// que agrega aparece dentro de su tipo para renombrarlo o quitarlo. Nunca ve ni
-// elige un pin: los asigna pins.ts y los conflictos se corrigen solos.
+// que agrega aparece dentro de su tipo para renombrarlo o quitarlo. Aquí no ve
+// ni elige pines: los asigna pins.ts y se enseñan (o se marcan, si la placa ya
+// está armada) en "Cómo conectar", que es a donde lleva "Continuar" si falta.
 export function DeviceSetup({
   device,
   creating,
+  connected,
   saveStatus,
   onChange,
   onBack,
@@ -75,12 +79,14 @@ export function DeviceSetup({
 }: {
   device: Device;
   creating: boolean;
+  connected: boolean; // "Cómo conectar" ya está listo
   saveStatus: SaveStatus;
   onChange: (device: Device) => void;
   onBack: () => void;
-  onDone: () => void;
-  // Para que "Reglas y código" de la barra lateral haga lo mismo que "Continuar".
-  continueRef?: RefObject<(() => void) | null>;
+  // Sin destino: el siguiente paso (conectar si falta; si no, las reglas).
+  onDone: (target?: DeviceView) => void;
+  // Para que la barra lateral pase a otra pantalla con la misma revisión que "Continuar".
+  continueRef?: RefObject<((target?: DeviceView) => void) | null>;
 }) {
   // Quitar un aparato que usan reglas pide confirmación en línea (sin diálogos
   // del navegador) porque también se borran esas reglas.
@@ -111,13 +117,13 @@ export function DeviceSetup({
     onChange(role === "SENSOR" ? renameSensor(device, id, name) : renameActuator(device, id, name));
   }
 
-  function continueToRules() {
+  function continueToRules(target?: DeviceView) {
     if (device.crop.trim() === "") {
       setCropMissing(true);
       cropInput.current?.focus();
       return;
     }
-    onDone();
+    onDone(target);
   }
 
   useEffect(() => {
@@ -312,15 +318,17 @@ export function DeviceSetup({
       </div>
 
       <footer className="device-setup__footer">
-        <span className="device-setup__next-icon">
-          <RulesIcon size={20} />
-        </span>
+        <span className="device-setup__next-icon">{connected ? <RulesIcon size={20} /> : <ConnectIcon size={20} />}</span>
         <div className="device-setup__next-text">
-          <strong>Después, dale vida a tu automatización</strong>
-          <span>Define condiciones para regar, activar equipos o recibir avisos.</span>
+          <strong>{connected ? "Después, dale vida a tu automatización" : "Después, conecta tu placa"}</strong>
+          <span>
+            {connected
+              ? "Define condiciones para regar, activar equipos o recibir avisos."
+              : "Te enseñamos dónde va cada cable de tus sensores y equipos."}
+          </span>
         </div>
-        <button className="device-setup__done" onClick={continueToRules}>
-          Continuar a mis reglas <ArrowIcon size={16} />
+        <button className="device-setup__done" onClick={() => continueToRules()}>
+          {connected ? "Continuar a mis reglas" : "Continuar a cómo conectar"} <ArrowIcon size={16} />
         </button>
       </footer>
     </div>

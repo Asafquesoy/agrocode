@@ -68,6 +68,8 @@ docs/superpowers/
 # Programas exportados desde la app y copias de la memoria del ESP32
 *.ino
 *.bin
+# …salvo los modelos 3D de las placas que usa "Cómo conectar".
+!src/assets/boards/*.bin
 
 # Temporales de Vite y vitest
 vite.config.*.timestamp-*

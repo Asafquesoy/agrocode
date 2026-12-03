@@ -15,13 +15,15 @@ import {
   type SensorVariantId,
 } from "./catalog.ts";
 import { KEYWORDS } from "./lexer.ts";
-import { nextFreePin } from "./pins.ts";
+import { i2cPins, nextFreePin } from "./pins.ts";
 
 export interface RegisteredSensor {
   id: string; // identificador del lenguaje (estable: no cambia al renombrar)
   name: string; // nombre libre que ve el agricultor
   kind: SensorKindId;
-  pin: number; // lo asigna pins.ts; la interfaz nunca lo muestra
+  // Lo asigna pins.ts, o lo marca el agricultor en "Cómo conectar" si su placa
+  // ya está armada. En los sensores I2C es el SDA del bus (ver Wiring.i2c).
+  pin: number;
   // Cuál se parece a su sensor (solo suelo y lluvia, ver catalog.ts). Sin
   // valor = todavía no se le preguntó: se usan los valores de "No sé cuál es".
   variant?: SensorVariantId;
@@ -34,12 +36,34 @@ export interface RegisteredActuator {
   pin: number;
 }
 
+export type BoardModel = 30 | 38;
+// GUIDE: la app eligió los pines y enseña dónde va cada cable.
+// WIRED: la placa ya estaba armada y el agricultor marcó dónde está cada cable.
+export type WiringMode = "GUIDE" | "WIRED";
+
+export interface I2cPins {
+  sda: number;
+  scl: number;
+}
+
+// "Cómo conectar" (wiring.ts): qué placa tiene, cómo la conecta y qué pasos ya
+// terminó (ids de aparato, o I2C_STEP_ID para el AHT20). Sin esto todavía no
+// se puede compilar ni subir.
+export interface Wiring {
+  board: BoardModel;
+  mode: WiringMode;
+  confirmed: string[];
+  // Bus I2C marcado por el agricultor; sin valor, el de siempre (21/22).
+  i2c?: I2cPins;
+}
+
 export interface Device {
   name: string;
   crop: string; // texto libre: cultivo o proceso
   sensors: RegisteredSensor[];
   actuators: RegisteredActuator[];
   rules: Rule[];
+  wiring?: Wiring;
 }
 
 // --- Vista que consume el compilador ---
@@ -70,6 +94,7 @@ export interface DeviceRegistry {
   cropLabel: string;
   sensors: RegistrySensor[];
   actuators: RegistryActuator[];
+  i2c?: I2cPins; // bus de los sensores I2C; sin valor, 21/22
 }
 
 // Texto libre -> identificador del lenguaje (MAYÚSCULAS, sin acentos, solo
@@ -111,6 +136,7 @@ export function deviceRegistry(device: Device): DeviceRegistry {
       return entry;
     }),
     actuators: device.actuators.map((a) => ({ id: a.id, label: a.name, kind: a.kind, pin: a.pin })),
+    i2c: i2cPins(device),
   };
 }
 

@@ -1,0 +1,597 @@
+/* Cómo conectar: arriba la ruta, el título y "Lo haré después"; debajo la placa
+   en 3D a la izquierda (a todo el alto) y el paso a la derecha, cada uno con su
+   propio scroll. En pantallas anchas la lista de aparatos va en una tercera
+   columna. El botón del paso se queda pegado abajo para verse sin scroll. */
+.connect-guide {
+  /* Colores de los dibujos y cables (los del modelo 3D salen de aquí). */
+  --cg-stage-a: #eef2ea;
+  --cg-stage-b: #dfe6d8;
+  --cg-pcb: #1d2a33;
+  --cg-metal: #8d979d;
+  --cg-hole: #c9a54a;
+  --cg-wire-power: #c8433a;
+  --cg-wire-ground: #3b463f;
+  --cg-wire-off: #b9c1bb;
+  --cg-c1: #4f8a1f;
+  --cg-c2: #2f6fb5;
+  --cg-c3: #a86b12;
+  --cg-c4: #0f8070;
+  --cg-c5: #7b55c7;
+  --cg-on-c: #ffffff;
+
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px var(--page-gutter);
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .connect-guide {
+  --cg-stage-a: #1b2b22;
+  --cg-stage-b: #0f1914;
+  --cg-pcb: #0b1217;
+  --cg-wire-power: #ef7b6c;
+  --cg-wire-ground: #c9d2c0;
+  --cg-wire-off: #4a5a50;
+  --cg-c1: #8cc44f;
+  --cg-c2: #6aa5e6;
+  --cg-c3: #e0a84a;
+  --cg-c4: #3cc0b0;
+  --cg-c5: #a888ea;
+  --cg-on-c: #10180f;
+}
+
+/* --- Cabecera --- */
+.connect-guide__top {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.connect-guide__titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.connect-guide__later {
+  flex: none;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.connect-guide__later:hover {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-bg);
+}
+
+/* --- Área de trabajo --- */
+.connect-guide__work {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(340px, 1.15fr) minmax(320px, 1fr);
+  gap: 20px;
+}
+
+.connect-guide__side {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 1600px) {
+  .connect-guide__work--step {
+    grid-template-columns: minmax(460px, 1.2fr) minmax(0, 2fr);
+  }
+
+  .connect-guide__work--step .connect-guide__side {
+    display: grid;
+    grid-template-columns: minmax(360px, 1fr) minmax(240px, 290px);
+    align-items: start;
+  }
+}
+
+.connect-guide__panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+
+.connect-guide__panel h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  text-wrap: balance;
+}
+
+.connect-guide__panel h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.connect-guide__sub,
+.connect-guide__meta {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+
+.connect-guide__link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.connect-guide__eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+/* --- Botones --- */
+.connect-guide__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.connect-guide__actions button {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+.connect-guide__actions button:hover:not(:disabled) {
+  border-color: var(--color-accent-border);
+}
+
+.connect-guide__actions .connect-guide__primary {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.connect-guide__actions .connect-guide__primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.connect-guide__primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* En el paso, Atrás / Siguiente quedan a la vista aunque el panel haga scroll. */
+.connect-guide__actions--sticky {
+  position: sticky;
+  bottom: 0;
+  margin: 10px -20px -20px;
+  padding: 12px 20px 16px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border-soft);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+}
+
+/* --- Elegir placa y modo --- */
+.connect-guide__options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.connect-guide__choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px;
+  text-align: left;
+  background: var(--color-surface-soft);
+  border-radius: var(--radius-panel);
+}
+
+.connect-guide__choice:hover {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-bg);
+}
+
+.connect-guide__choice[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  background: var(--color-accent-bg);
+}
+
+.connect-guide__choice strong {
+  display: block;
+  font-size: 17px;
+  color: var(--color-heading);
+}
+
+.connect-guide__choice span span {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.connect-guide__count,
+.connect-guide__big-icon {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-accent);
+}
+
+.connect-guide__count {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.connect-guide__choice--big {
+  padding: 20px;
+}
+
+.connect-guide__meta {
+  margin-top: 6px;
+}
+
+/* --- Paso --- */
+.connect-guide__step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.connect-guide__step-head .connect-guide__link {
+  flex: none;
+}
+
+/* El nombre lo escribe el agricultor: en una línea, cortado con "…". */
+.connect-guide__panel .connect-guide__step-title {
+  margin-top: -4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.connect-guide__art {
+  margin: 8px 0 4px;
+  padding: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius);
+}
+
+.connect-art {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+}
+
+.connect-art__leg {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  fill: var(--color-heading);
+}
+
+.connect-art__leg--strong {
+  font-weight: 700;
+}
+
+.connect-art__label {
+  font-family: var(--font-text);
+  font-size: 9.5px;
+  fill: #dfe7ec;
+}
+
+.connect-art__label--muted {
+  font-size: 10px;
+  fill: var(--color-text-muted);
+}
+
+.connect-art__label--light {
+  font-size: 10px;
+  fill: #ffffff;
+}
+
+.connect-art__terminal {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--color-text-muted);
+}
+
+.connect-guide__question {
+  margin: 8px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+.connect-guide__wires {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.connect-guide__wire {
+  display: grid;
+  grid-template-columns: 14px 56px 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+.connect-guide__wire--off {
+  opacity: 0.6;
+}
+
+.connect-guide__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.connect-guide__leg,
+.connect-guide__to {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+.connect-guide__why {
+  font-family: var(--font-text);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.connect-guide__note {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--color-accent-bg);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.connect-guide__chosen {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.connect-guide__chosen--ok {
+  border-style: solid;
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-bg);
+  color: var(--color-heading);
+}
+
+.connect-guide__chosen strong {
+  font-family: var(--font-mono);
+}
+
+.connect-guide__msg {
+  margin: 4px 0 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.connect-guide__msg svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.connect-guide__msg--warn {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.connect-guide__msg--error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.connect-guide__fallback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.connect-guide__fallback select {
+  height: 34px;
+  font-size: 14px;
+  color: var(--color-heading);
+}
+
+/* --- Lista de aparatos --- */
+.connect-guide__list {
+  gap: 6px;
+}
+
+.connect-guide__list ol {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.connect-guide__progress {
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 99px;
+  background: var(--color-border-soft);
+  overflow: hidden;
+}
+
+.connect-guide__progress span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 0.3s ease;
+}
+
+.connect-guide__item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+
+.connect-guide__item:hover {
+  background: var(--color-surface-soft);
+}
+
+.connect-guide__item--current {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-bg);
+}
+
+.connect-guide__badge {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cg-on-c);
+}
+
+.connect-guide__badge--pending {
+  color: var(--color-text-muted);
+  border: 1.5px dashed var(--color-border);
+}
+
+.connect-guide__name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-heading);
+}
+
+.connect-guide__pin {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* --- Resumen --- */
+.connect-guide__done-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.connect-guide__done-check {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.connect-guide__summary {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.connect-guide__summary li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius);
+}
+
+.connect-guide__summary .connect-guide__pin {
+  font-size: 13px;
+  color: var(--color-heading);
+}
+
+.connect-guide__summary button {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-heading);
+}

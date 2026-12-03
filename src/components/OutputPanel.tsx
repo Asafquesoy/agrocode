@@ -250,7 +250,18 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "write", label: "Escribir" },
 ];
 
-export function OutputPanel({ program, registry }: { program: Program | null; registry: DeviceRegistry }) {
+// `cppBlocked`: el programa está bien pero todavía no se puede compilar (falta
+// "Cómo conectar"); la pestaña C++ lo dice y lleva a resolverlo. El lenguaje,
+// el análisis y el código intermedio se siguen viendo.
+export function OutputPanel({
+  program,
+  registry,
+  cppBlocked = null,
+}: {
+  program: Program | null;
+  registry: DeviceRegistry;
+  cppBlocked?: { text: string; action: { label: string; onClick: () => void } } | null;
+}) {
   const [tab, setTab] = useState<Tab>("language");
   const [exportNotice, setExportNotice] = useState<{ text: string; error: boolean } | null>(null);
 
@@ -380,6 +391,17 @@ export function OutputPanel({ program, registry }: { program: Program | null; re
             <p className="output-panel__blocked">
               <WarningIcon size={16} /> Corrige los errores de tipos antes de generar el código para el ESP32.
             </p>
+          ) : cppBlocked ? (
+            <div className="output-panel__blocked output-panel__blocked--connect" role="status">
+              <WarningIcon size={16} />
+              <div>
+                <strong>Todavía no se puede compilar</strong>
+                <span>{cppBlocked.text}</span>
+                <button className="output-panel__primary" onClick={cppBlocked.action.onClick}>
+                  {cppBlocked.action.label}
+                </button>
+              </div>
+            </div>
           ) : (
             <>
               <div className="output-panel__actions">

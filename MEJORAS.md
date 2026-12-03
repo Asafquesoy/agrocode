@@ -43,8 +43,12 @@ la elección, con migración de versión), `cppGenerator.ts` (lectura según sec
 
 ## 2. Cómo conectar: enseñar dónde va cada cable o marcar dónde ya está
 
-**Estado:** diseño acordado y dos maquetas listas (2026-12-02). **Falta que el equipo elija** entre la propuesta
-plana y la 3D; después se programa en la rama `mejoras`.
+**Estado:** **programada en la rama `mejoras`** (2026-12-02) con la propuesta 3D, que eligió el equipo.
+Antes de elegir, la placa de 30 se rehízo para que se vea como la de 38 (la que más le gusta al equipo):
+mismos colores pieza por pieza y la misma serigrafía (ver el `LEEME.md` de las maquetas). Probada con
+pruebas automáticas y en el navegador (`npm run dev`); **falta probarla en la app nativa** (`npm run tauri
+dev`) y con el ESP32 real: subir un programa con pines marcados por el agricultor (p. ej. un sensor en ADC2
+o el AHT20 en otros pines).
 
 **Problema.** La app asigna sola el pin de cada sensor y equipo, pero ninguna pantalla dice dónde conectar
 cada cable: el pin solo aparece en el C++. Y si alguien ya armó la placa, habría que mover los cables para
@@ -57,15 +61,17 @@ enseña o se le pregunta al agricultor.
 **La pantalla "Cómo conectar".**
 - Es un paso del dispositivo abierto, entre "Sensores y equipos" y "Reglas y código" (también en la barra
   lateral). Se puede dejar para después con "Lo haré después".
-- Primero se elige la placa: "¿Cuál se parece a la tuya?", con el dibujo de la de **30 patitas** y la de
+- Primero se elige la placa: "¿Cuál se parece a la tuya?", con el dibujo de la de **30 pines** y la de
   **38**. Cada una con sus pines en su orden y con el nombre impreso en la placa (D34, VP… en la de 30;
   S34, SP, G22, TXD… en la de 38, como vienen en sus modelos).
 - Luego dos opciones grandes: **"Todavía no conecto nada — enséñame dónde va cada cable"** y **"Mi placa ya
   está armada — yo te digo dónde está cada cosa"**.
 - En las dos: el dibujo grande del ESP32 a la izquierda, la lista de sus sensores y equipos a la derecha, y se
   avanza **uno por uno** ("Paso 1 de 4 · Humedad del suelo") con una palomita en cada uno terminado.
-- Junto a cada paso se dibuja **el sensor o equipo con sus patitas** (las puntas, la paleta o la placa de la
-  mejora 1; el AHT20; el relevador de los equipos) y se marca cuál patita va a cuál pin de la placa.
+- Junto a cada paso se dibuja **el sensor o equipo con sus pines** (las puntas, la paleta o la placa de la
+  mejora 1; el AHT20; el relevador de los equipos) y se marca cuál de sus pines va a cuál pin de la placa.
+- Se dice **pines** (no "patitas"), en la placa y en los sensores: es el nombre que traen las hojas de datos,
+  los tutoriales y las tiendas, así que el agricultor lo va a reconocer cuando busque o compre (2026-12-02).
 
 **"Enséñame dónde va".** La app ya eligió los pines (como hoy). En cada paso brillan en la placa los pines
 de ese aparato y se dice, por ejemplo, "AO → D34, VCC → 3V3, GND → GND". El agricultor confirma con "Ya lo
@@ -105,23 +111,27 @@ mismas placas; solo cambia cómo se ve la placa. Están en
   debajo. Usa three.js (≈600 KB) y los modelos pesan ≈2.2 MB.
 
 **Modelos de las placas.** Los eligió el equipo y están en `../esp-32-3d/`: `ESP32 Development Board.step`
-(30 patitas, DevKit V1 con USB-C) y el STEP de 38 patitas dentro del ZIP de GrabCAD. Se convirtieron con
+(30 pines, DevKit V1 con USB-C) y el STEP de 38 pines dentro del ZIP de GrabCAD. Se convirtieron con
 FreeCAD a un formato compacto por color (ver el `LEEME.md` de las maquetas). Se comprobó el orden de pines:
 el de 38 contra el diagrama oficial de Espressif (`espressif/kicad-libraries`, ESP32-DevKitC) y el de 30
 contra los nombres de pieza del propio modelo; en la de 30, GPIO17/16 se llaman D17/D16 (no TX2/RX2). En el
 modelo de 38, junto a 5V dice "GND" donde la placa oficial dice CMD (en la maqueta se dejó CMD). Ninguno de
 los dos archivos indica licencia: bien para uso interno; revisarla si la app se distribuye fuera.
 
-**Al retomar (siguiente sesión).**
-1. Preguntar qué propuesta eligió el equipo (plana, 3D o una mezcla, p. ej. 3D para elegir la placa y plana
-   para los pasos) y anotarlo aquí.
-2. Programarla en `mejoras`: modelo y formato del archivo (versión 3) en `device.ts`/`deviceFile.ts`, pines
-   elegidos por el agricultor en `pins.ts` (sin moverlos solos; los conflictos se marcan y bloquean), C++
-   con esos pines (incluido `Wire.begin(SDA, SCL)`), la vista "Cómo conectar" en `src/recipe/` con su lugar
-   en la barra lateral, y el bloqueo de compilar/subir mientras falte.
-3. Llevar a la app los modelos convertidos de `../maquetas-como-conectar/modelos-convertidos/` (y three.js
-   como dependencia si se elige la 3D).
-4. Actualizar `CLAUDE.md` (cambio de regla de los pines) y verificar con Playwright a 1024, 1366 y 1920.
+**Cómo quedó (2026-12-02).** El equipo eligió la **3D**. Lo puro está en `src/compiler/wiring.ts` (placas,
+pasos, qué pines sirven, bloqueo) y `pins.ts` (pines marcados por el agricultor: lo confirmado nunca se
+mueve; lo pendiente se acomoda solo); el archivo pasa a la versión 3 (`wiring`); el C++ usa el bus I2C
+marcado en `Wire.begin`. La pantalla es `src/recipe/ConnectGuide.tsx` con el visor `BoardViewer.tsx` /
+`boardScene.ts` (three.js 0.187 por npm, sin internet, cargado aparte) y los dibujos `ConnectArt.tsx`; los
+modelos se copiaron a `src/assets/boards/`. Diferencias con la maqueta: en la barra lateral el estado de
+"Cómo conectar" es un punto de color (la etiqueta "Falta" no cabía); con la placa armada solo cuentan como
+ocupados los pines ya marcados; sin cables la cámara se acerca más para que la placa se vea grande.
+
+**Al retomar.**
+1. Probar en la app nativa y subir al ESP32 real un dispositivo con pines marcados (ver Estado).
+2. Si los modelos de las placas cambian: regenerarlos con `../maquetas-como-conectar/` y copiar
+   `placa30.bin`, `placa38.bin`, `placas.json` (solo min, scale, chunks, pins, pcb, silk, shield) y las vistas
+   planas a `src/assets/boards/`.
 
 ## Otras mejoras
 

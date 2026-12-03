@@ -5,6 +5,8 @@ import { generateCpp } from "../compiler/cppGenerator";
 import { deviceRegistry, deviceToProgram, sensorsMissingVariant, type Device } from "../compiler/device";
 import type { StoredDevice } from "../compiler/deviceFile";
 import { blockingErrors, checkProgram } from "../compiler/typeChecker";
+import { wiringBlocked } from "../compiler/wiring";
+import { ConnectGuide } from "./ConnectGuide";
 import { pendingSuggestions, withSuggestion } from "./suggestions";
 import { conditionList, neverTurnedOff, withThreshold } from "./ruleControls";
 import { ConditionControl } from "./ConditionControl";
@@ -47,9 +49,9 @@ export function RecipeEditor({
       flushRef.current = null;
     };
   }, [flushRef, flush]);
-  // "Continuar a mis reglas" de Configurar (pide el cultivo si falta); la barra
-  // lateral lo usa para pasar a "Reglas y código" con la misma revisión.
-  const continueToRules = useRef<(() => void) | null>(null);
+  // "Continuar" de Configurar (pide el cultivo si falta); la barra lateral lo
+  // usa para salir de ahí a "Cómo conectar" o a "Reglas y código" con la misma revisión.
+  const continueToRules = useRef<((target?: View) => void) | null>(null);
   // null = asistente cerrado; { rule: undefined } = regla nueva; { rule } = editar.
   const [wizard, setWizard] = useState<{ rule?: Rule } | null>(null);
 
@@ -68,13 +70,18 @@ export function RecipeEditor({
     [program, registry]
   );
 
+  // "Cómo conectar": mientras falte algún paso no se compila ni se sube.
+  const wiringMissing = useMemo(() => wiringBlocked(device), [device]);
+  const connected = wiringMissing === null;
+  const goConnect = { label: "Ir a «Cómo conectar»", onClick: () => setView("CONNECT") };
+
   // Por qué todavía no se puede subir (null = ya se puede) y el programa a subir.
   const uploadBlocked =
     device.rules.length === 0
       ? "Agrega al menos una regla para poder subir el programa."
       : rulesWithErrors.size > 0
         ? "Corrige las reglas marcadas antes de subir el programa."
-        : null;
+        : wiringMissing;
   const cppCode = useMemo(() => (uploadBlocked ? "" : generateCpp(program, registry)), [uploadBlocked, program, registry]);
 
   // Equipos que se quedarían encendidos, con el nombre que ve el agricultor.
@@ -114,14 +121,24 @@ export function RecipeEditor({
     onBack();
   }
 
+  // Salir de Configurar pasa por su revisión (el cultivo); entre las otras dos se va directo.
   function selectView(next: View) {
     if (next === view) return;
-    if (next === "SETUP") setView("SETUP");
-    else continueToRules.current?.();
+    if (view === "SETUP") continueToRules.current?.(next);
+    else setView(next);
   }
 
   const deviceNav = sidebarSlot
-    ? createPortal(<SidebarDevice name={device.name} crop={device.crop} view={view} onSelect={selectView} />, sidebarSlot)
+    ? createPortal(
+        <SidebarDevice
+          name={device.name}
+          crop={device.crop}
+          view={view}
+          connected={device.sensors.length + device.actuators.length === 0 ? null : connected}
+          onSelect={selectView}
+        />,
+        sidebarSlot
+      )
     : null;
 
   if (view === "SETUP") {
@@ -131,14 +148,32 @@ export function RecipeEditor({
         <DeviceSetup
           device={device}
           creating={creating}
+          connected={connected}
           saveStatus={status}
           onChange={setDevice}
           onBack={() => void goBack()}
-          onDone={() => {
+          onDone={(target) => {
             setCreating(false);
-            setView("RULES");
+            setView(target ?? (connected ? "RULES" : "CONNECT"));
           }}
           continueRef={continueToRules}
+        />
+      </>
+    );
+  }
+
+  if (view === "CONNECT") {
+    return (
+      <>
+        {deviceNav}
+        <ConnectGuide
+          device={device}
+          saveStatus={status}
+          onChange={setDevice}
+          onBack={() => void goBack()}
+          onSetup={() => setView("SETUP")}
+          onLater={() => setView("RULES")}
+          onDone={() => setView("RULES")}
         />
       </>
     );
@@ -283,11 +318,20 @@ export function RecipeEditor({
               )}
             </section>
 
-            <OutputPanel program={device.rules.length > 0 ? program : null} registry={registry} />
+            <OutputPanel
+              program={device.rules.length > 0 ? program : null}
+              registry={registry}
+              cppBlocked={wiringMissing ? { text: wiringMissing, action: goConnect } : null}
+            />
           </div>
         </div>
 
-        <UploadBar code={cppCode} blocked={uploadBlocked} />
+        <UploadBar
+          code={cppCode}
+          blocked={uploadBlocked}
+          blockedTitle={uploadBlocked && uploadBlocked === wiringMissing ? "Falta «Cómo conectar»" : undefined}
+          action={uploadBlocked && uploadBlocked === wiringMissing ? goConnect : undefined}
+        />
       </div>
     </>
   );
