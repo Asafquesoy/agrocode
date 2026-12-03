@@ -2,9 +2,10 @@
 
 Aplicación de escritorio (Tauri + React + TypeScript) para programar dispositivos ESP32 agrícolas
 sin saber programar: el agricultor registra su cultivo, sus sensores y sus equipos, arma las reglas de
-riego y monitoreo con un asistente y ajusta cada condición con su control. La app genera el código C++
-(`.ino`), lo compila, lo sube al ESP32 por USB y guarda sola cada dispositivo. No usa internet ni Wi-Fi para
-operar.
+riego y monitoreo con un asistente y ajusta cada condición con su control. En **Cómo conectar** ve en una
+placa en 3D dónde va cada cable, o marca dónde ya los tiene si su placa está armada. La app genera el código
+C++ (`.ino`), lo compila, lo sube al ESP32 por USB y guarda sola cada dispositivo. No usa internet ni Wi-Fi
+para operar.
 
 ## Preparar una PC (Windows)
 
@@ -39,12 +40,17 @@ Antes de abrir la ventana revisa el entorno: si falta algo dice cómo resolverlo
 1. La primera vez, abrir un dispositivo con al menos una regla y elegir **Descargar herramientas** en el pie de
    la pantalla. Baja `arduino-cli` y el soporte de ESP32 (unos 2 GB de descarga y 6 GB en disco, con internet);
    quedan en `%APPDATA%\com.omara.agrocode-app\arduino`.
-2. Conectar la placa con un cable USB **de datos**. Si la app no la detecta, instalar el controlador de su chip
+2. Terminar **Cómo conectar** (entre "Sensores y equipos" y "Reglas y código"): elegir la placa (30 o 38
+   pines) y seguir los pasos. Mientras falte alguno, la app no compila ni sube.
+3. Conectar la placa con un cable USB **de datos**. Si la app no la detecta, instalar el controlador de su chip
    USB (por ejemplo, CP210x de Silicon Labs).
-3. Mantener presionado **BOOT** en la placa, elegir **Subir al ESP32** y soltarlo cuando la app lo avise.
+4. Mantener presionado **BOOT** en la placa, elegir **Subir al ESP32** y soltarlo cuando la app lo avise.
 
-La temperatura y la humedad del aire se leen de un sensor AHT20 por I2C (SDA 21, SCL 22). Antes de usarlo en un
-cultivo real, revisar `MEJORAS.md`: la lectura de los sensores de suelo y de lluvia depende del modelo.
+La temperatura y la humedad del aire se leen de un sensor AHT20 por I2C (por omisión SDA 21 y SCL 22; con la
+placa ya armada se usan los pines que marque el agricultor). Para los sensores de suelo y de lluvia, el
+agricultor elige con dibujos cuál se parece al suyo y la app usa sus valores típicos en seco y en mojado: son
+una estimación. Calibrarlos midiendo con la placa está en pausa; ver `MEJORAS.md` antes de usarlos en un
+cultivo real.
 
 ## Compilar el ejecutable (build de producción)
 
@@ -69,7 +75,8 @@ El instalador/ejecutable final queda en `src-tauri/target/release/bundle/`.
 - `src/` — código del frontend (React + TypeScript). El núcleo del compilador (AST, análisis de
   tipos, generación de C++) vive en `src/compiler/`, independiente de la UI. La interfaz
   vive en `src/recipe/` y `src/components/`, y el guardado en `src/storage/`. Las pruebas (`*.test.ts`) están
-  junto al código.
+  junto al código. Los modelos 3D de las placas de "Cómo conectar" están en `src/assets/boards/` y se dibujan
+  con three.js (incluido en el proyecto, sin internet).
 - `scripts/` — revisión del entorno (`doctor.mjs`, `tauri.mjs`), preparación de la PC (`preparar.ps1`) y el
   CLI del analizador (`analyze.ts`).
 - `src-tauri/` — backend nativo en Rust: ventana, plugins y compilar/subir con `arduino-cli`
@@ -78,7 +85,7 @@ El instalador/ejecutable final queda en `src-tauri/target/release/bundle/`.
 - `public/` — archivos estáticos.
 - `dist/` — salida del build del frontend (generada, no versionar).
 
-Ver `ROADMAP.md` para las fases de desarrollo, `MEJORAS.md` para las mejoras pendientes y `CLAUDE.md` para una
+Ver `ROADMAP.md` para las fases de desarrollo, `MEJORAS.md` para las mejoras (hechas, pendientes y en pausa) y `CLAUDE.md` para una
 descripción más detallada de la arquitectura.
 
 ## Demostrar el analizador semántico

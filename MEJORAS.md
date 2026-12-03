@@ -5,7 +5,8 @@ aquí va lo que se irá agregando después. Cuando una mejora se termine, se mar
 
 ## 1. Saber qué sensor de suelo o de lluvia tiene el agricultor
 
-**Estado:** Parte A hecha (2026-12-01); Parte B pendiente.
+**Estado:** Parte A hecha (2026-12-01); Parte B **en pausa** (2026-12-03: se decidió no hacerla por ahora; el
+análisis y las opciones quedaron abajo para retomarla).
 
 **Problema.** Cada agricultor trae su propio sensor. El C++ generado supone que una lectura alta significa
 tierra mojada o lluvia, y que el sensor usa todo el rango (0 a 4095). Muchos sensores comunes hacen lo
@@ -37,9 +38,33 @@ estimación: conviene revisarlos con un sensor real (de eso se encarga la Parte 
   alcance el monitor en vivo por serial: habría que aceptar esta lectura puntual como excepción.
 - Necesita un sensor real para probarse.
 
+**En pausa (2026-12-03).** Se analizó y no se programó nada. Lo encontrado:
+- Hoy la app solo compila y sube (`compilador.rs`: `detectar_placas`, `subir`); no escucha a la placa. La
+  lectura se puede hacer con el mismo `arduino-cli` (`monitor`), sin agregar el crate `serialport` a Rust.
+  Ojo: abrir el puerto mueve DTR/RTS y puede reiniciar la placa; revisar las opciones `dtr`/`rts` del monitor.
+- La placa de prueba necesita BOOT pulsado en cada subida, así que importa cuántas subidas pide calibrar.
+- El kit de prueba no tiene sensor de suelo ni de lluvia (AHT20, BMP280 y LED). Se puede probar el camino
+  completo leyendo un pin analógico libre (números al azar, pero prueba que la lectura llega); la exactitud
+  solo se comprueba con un sensor real.
+
+Opciones de dónde quedan los valores medidos:
+1. **Programa aparte para medir:** la app sube uno que solo mide, toma seco y mojado, y luego se sube el
+   programa de verdad. Lo más simple, pero son dos subidas con BOOT cada vez que se calibra.
+2. **El programa de siempre también contesta "¿cuánto lees?"** (por serial, con la lectura cruda y el pin de
+   cada sensor): se calibra con el programa que ya está puesto, la app guarda seco/mojado en el dispositivo
+   (archivo versión 4) y se vuelve a subir. Una subida menos y los valores quedan a la vista en el C++.
+   **Era la recomendada.**
+3. **La placa guarda los valores** en su memoria (Preferences/NVS) al recibirlos por USB, sin volver a
+   compilar ni subir: se podría calibrar con el sensor ya enterrado. Lo más cómodo y lo más trabajo; los
+   valores vivirían en la placa además del archivo.
+
+Pregunta abierta para cuando se retome: ¿el agricultor calibra en la mesa, antes de instalar, o en el campo
+con el sensor ya enterrado? Si es en el campo, la opción 3 gana peso.
+
 **Archivos que toca:** `catalog.ts` (variantes de sensor y sus valores), `device.ts` y `deviceFile.ts` (guardar
 la elección, con migración de versión), `cppGenerator.ts` (lectura según seco/mojado) y `DeviceSetup.tsx`
-(la pregunta).
+(la pregunta). La Parte B tocaría además `compilador.rs`/`lib.rs` (leer por serial), `cppGenerator.ts` (con las
+opciones 2 o 3) y una pantalla "Medir" junto a `SensorVariantPicker.tsx`.
 
 ## 2. Cómo conectar: enseñar dónde va cada cable o marcar dónde ya está
 

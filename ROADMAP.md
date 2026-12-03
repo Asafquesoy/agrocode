@@ -13,7 +13,9 @@ Decisiones fijas (no re-litigar):
 - Propuestas alternativas de UI (Blockly, Tarjetas) fueron eliminadas — solo queda "Receta".
 - A fecha 2026-09-09 se decidió reemplazar el catálogo fijo de cultivos/sensores/actuadores por
   registro libre del usuario y agregar persistencia de configuraciones de dispositivo. El descubrimiento
-  automático de sensores por hardware y el monitor en vivo por serial quedan fuera de alcance.
+  automático de sensores por hardware y el monitor en vivo por serial quedan fuera de alcance. (La
+  calibración de la mejora 1, Parte B, necesitaría una lectura puntual por serial como excepción; está en
+  pausa desde 2026-12-03, ver `MEJORAS.md`.)
 - A fecha 2026-10-18 se **descartó el control remoto** (antes Fase 7): no habrá Wi-Fi ni red local
   en el producto, porque el lugar de instalación no tendrá internet confiable.
 
@@ -38,7 +40,9 @@ Decisiones fijas (no re-litigar):
       elimina desde la UI: nombre libre de cultivo/proceso, alta de sensores y actuadores con sus
       propios parámetros (unidad, rango, modo). El **pin del ESP32 se asigna automáticamente** al
       registrar cada sensor/actuador — el agricultor no elige ni ve pines — y el sistema **detecta y
-      resuelve solo** cualquier conflicto de pines. El tipo de dato de cada sensor (`ENTERO`/
+      resuelve solo** cualquier conflicto de pines. (Desde la mejora 2 "Cómo conectar", 2026-12-02, el
+      pin sí se muestra con dibujos y el agricultor puede marcarlo si su placa ya está armada; la
+      asignación sigue siendo automática por omisión.) El tipo de dato de cada sensor (`ENTERO`/
       `DECIMAL`/`BOOLEANO`) también se infiere automáticamente según cómo se usa en las reglas, sin
       pedírselo al usuario. Incluye editar/eliminar reglas ya creadas (no solo crearlas) y nombre
       identificador por dispositivo cuando hay más de uno. Impacta `catalog.ts`, `ast.ts`,
@@ -60,4 +64,5 @@ Decisiones fijas (no re-litigar):
 - [ ] **Fase 8 — Pulido de interfaz y empaquetado.** Hecho: un control por cada condición de la regla
       (también con Y/O), "Llueve / No llueve" para la lluvia, aviso de equipos que ninguna regla apaga,
       ícono de la portada sin Wi-Fi y dependencias sin vulnerabilidades conocidas. Falta: `tauri.conf.json`
-      de producción y el instalador, que se dejan para cuando terminen las mejoras de `MEJORAS.md`.
+      de producción y el instalador, que se dejan para cuando terminen las mejoras de `MEJORAS.md` (en la
+      rama `mejoras`: la 1 Parte A y la 2 hechas; la 1 Parte B en pausa, así que no las detiene).
