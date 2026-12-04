@@ -63,6 +63,8 @@ Decisiones fijas (no re-litigar):
       configuración cargada. No hay Wi-Fi, red local ni MQTT/HTTP en el alcance.
 - [ ] **Fase 8 — Pulido de interfaz y empaquetado.** Hecho: un control por cada condición de la regla
       (también con Y/O), "Llueve / No llueve" para la lluvia, aviso de equipos que ninguna regla apaga,
-      ícono de la portada sin Wi-Fi y dependencias sin vulnerabilidades conocidas. Falta: `tauri.conf.json`
-      de producción y el instalador, que se dejan para cuando terminen las mejoras de `MEJORAS.md` (en la
-      rama `mejoras`: la 1 Parte A y la 2 hechas; la 1 Parte B en pausa, así que no las detiene).
+      ícono de la portada sin Wi-Fi, dependencias sin vulnerabilidades conocidas y, con la mejora 3 (2026-12-04), pasos numerados en la
+      barra lateral, Inicio nuevo, avance de cada dispositivo y escala en pantallas grandes. Falta:
+      `tauri.conf.json` de producción y el instalador, que se dejan para cuando terminen las mejoras de
+      `MEJORAS.md` (en la rama `mejoras`: la 1 Parte A, la 2 y la 3 hechas; la 1 Parte B en pausa, así que
+      no las detiene).

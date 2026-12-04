@@ -148,15 +148,55 @@ pasos, qué pines sirven, bloqueo) y `pins.ts` (pines marcados por el agricultor
 mueve; lo pendiente se acomoda solo); el archivo pasa a la versión 3 (`wiring`); el C++ usa el bus I2C
 marcado en `Wire.begin`. La pantalla es `src/recipe/ConnectGuide.tsx` con el visor `BoardViewer.tsx` /
 `boardScene.ts` (three.js 0.187 por npm, sin internet, cargado aparte) y los dibujos `ConnectArt.tsx`; los
-modelos se copiaron a `src/assets/boards/`. Diferencias con la maqueta: en la barra lateral el estado de
-"Cómo conectar" es un punto de color (la etiqueta "Falta" no cabía); con la placa armada solo cuentan como
-ocupados los pines ya marcados; sin cables la cámara se acerca más para que la placa se vea grande.
+modelos se copiaron a `src/assets/boards/`. Diferencias con la maqueta: con la placa armada solo cuentan
+como ocupados los pines ya marcados; sin cables la cámara se acerca más para que la placa se vea grande. (En
+la barra lateral el estado de "Cómo conectar" era un punto de color; desde la mejora 3 es el paso 2 numerado,
+con palomita cuando está listo.)
 
 **Al retomar.**
 1. Probar en la app nativa y subir al ESP32 real un dispositivo con pines marcados (ver Estado).
 2. Si los modelos de las placas cambian: regenerarlos con `../maquetas-como-conectar/` y copiar
    `placa30.bin`, `placa38.bin`, `placas.json` (solo min, scale, chunks, pins, pcb, silk, shield) y las vistas
    planas a `src/assets/boards/`.
+
+## 3. Guiar al agricultor paso a paso y aprovechar la pantalla
+
+**Estado:** **hecha en la rama `mejoras`** (2026-12-04). Probada en el navegador (`npm run dev`) a 1024×700,
+1280×800, 1366×768, 1920×1080 y 2560×1440, en tema claro y oscuro; **falta probarla en la app nativa** (ver
+"Al retomar").
+
+**Problema.** Se recorrió el flujo como lo haría un agricultor y se encontró: no se veía un paso a paso (Inicio
+hablaba de tres pasos y eran cuatro), la misma pantalla tenía tres nombres, en "Reglas y código" el código
+ocupaba más que las reglas, el asistente ofrecía las equivocaciones a propósito con el mismo peso que la
+opción correcta, había palabras técnicas ("compilar", "error semántico"), la lista no decía cómo iba cada
+dispositivo y en monitores de 1920 o más todo se veía chico y con mucho vacío.
+
+**Cómo quedó.**
+- **Pasos numerados** en la barra lateral (1 Sensores y equipos, 2 Cómo conectar, 3 Reglas y código, 4 Subir
+  a la placa), con palomita los terminados y ámbar el que sigue; el 4 ilumina el pie de subir. El avance sale
+  de `src/recipe/progress.ts` (`deviceProgress`, con pruebas) y cada pantalla se titula como su paso.
+- **Inicio nuevo** (`HomeWelcome.tsx`): la primera vez, bienvenida con los 4 pasos y "Lo que vas a necesitar";
+  de regreso, "Continúa donde te quedaste" con el último dispositivo y lo que le falta, si hay placa
+  conectada por USB y recordatorios antes de subir. Se eligió entre tres maquetas (A y B; la C, un dibujo
+  de la parcela con una regla de ejemplo que se mueve, quedó para después):
+  https://claude.ai/artifact/UtriWXryorCkRouCTqtreY (privada).
+- **Mis dispositivos:** tarjetas más anchas con 4 segmentos de avance y lo que falta; al abrir uno se llega al
+  paso pendiente.
+- **Reglas y código:** las reglas son el área principal; el código va a un lado, plegable. En el asistente,
+  comparar con otra medición o con un equipo y encender un sensor quedan detrás de enlaces.
+- **Cómo conectar:** se explica cómo contar los pines (15 de un lado → la de 30) y cambiar de modo ya no se
+  lee como "ya terminé".
+- **Pantallas grandes:** toda la interfaz se agranda un 10 % desde 1800×950 y un 25 % desde 2300×1250
+  (`--ui-zoom`).
+
+**Al retomar.**
+1. Probar en `npm run tauri dev` en un monitor de 1920 o más: que la escala se vea bien y que tocar pines en
+   el modelo 3D (placa ya armada) siga atinándole al pin.
+2. Probar "Tu placa" de Inicio con el ESP32 conectado y desconectado (solo funciona en la app nativa y con
+   las herramientas ya descargadas).
+3. Pendiente chico: si el agricultor no dice qué sensor de suelo tiene ("No sé cuál es"), el dibujo de "Cómo
+   conectar" lo muestra como placa con líneas; debería verse un sensor genérico.
+4. Opcional: la propuesta C de Inicio (dibujo propio de la parcela).
 
 ## Otras mejoras
 

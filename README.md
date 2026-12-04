@@ -7,6 +7,19 @@ placa en 3D dónde va cada cable, o marca dónde ya los tiene si su placa está 
 C++ (`.ino`), lo compila, lo sube al ESP32 por USB y guarda sola cada dispositivo. No usa internet ni Wi-Fi
 para operar.
 
+## Cómo se usa
+
+Cada dispositivo se arma en cuatro pasos, que la barra lateral numera y marca con palomita al terminarlos:
+
+1. **Sensores y equipos:** el cultivo y lo que se mide y se enciende.
+2. **Cómo conectar:** dónde va cada cable en la placa (o marcar dónde ya está).
+3. **Reglas y código:** cuándo encender o apagar cada equipo, con un asistente.
+4. **Subir a la placa:** por el cable USB.
+
+Al abrir la app, **Inicio** lleva directo al dispositivo que quedó a medias y dice si la placa está conectada;
+la primera vez explica los pasos y qué piezas hacen falta. **Mis dispositivos** muestra cuánto lleva cada uno.
+Todo se guarda solo.
+
 ## Preparar una PC (Windows)
 
 1. Clonar el repositorio con git (o hacer `git pull` si ya se tiene).
@@ -38,7 +51,7 @@ Antes de abrir la ventana revisa el entorno: si falta algo dice cómo resolverlo
 ## Programar el ESP32
 
 1. La primera vez, abrir un dispositivo con al menos una regla y elegir **Descargar herramientas** en el pie de
-   la pantalla. Baja `arduino-cli` y el soporte de ESP32 (unos 2 GB de descarga y 6 GB en disco, con internet);
+   "Reglas y código" (el paso 4 de la barra lateral lleva ahí). Baja `arduino-cli` y el soporte de ESP32 (unos 2 GB de descarga y 6 GB en disco, con internet);
    quedan en `%APPDATA%\com.omara.agrocode-app\arduino`.
 2. Terminar **Cómo conectar** (entre "Sensores y equipos" y "Reglas y código"): elegir la placa (30 o 38
    pines) y seguir los pasos. Mientras falte alguno, la app no compila ni sube.
@@ -93,8 +106,9 @@ descripción más detallada de la arquitectura.
 El analizador semántico (`src/compiler/typeChecker.ts` + `src/compiler/symbolTable.ts`) se puede
 recorrer de dos formas, ambas usando el mismo código:
 
-1. **Desde la interfaz**: la pestaña **Escribir** del panel de salida permite pegar texto del
-   lenguaje a mano y ver el análisis (`parseProgram` + `checkProgram`).
+1. **Desde la interfaz**: en "Reglas y código", la pestaña **Escribir** del panel del código permite pegar
+   texto del lenguaje a mano y ver el análisis (`parseProgram` + `checkProgram`). Si el panel está plegado,
+   se abre con **Ver el código**, a la derecha de las reglas.
 2. **Desde la consola**, con el CLI:
    ```bash
    npm run analyze -- examples/
