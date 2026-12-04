@@ -41,7 +41,7 @@ interface Picked {
 
 // Nombre corto para la etiqueta del cable en el modelo.
 function short(name: string): string {
-  return name.length > 14 ? `${name.slice(0, 13)}…` : name;
+  return name.length > 18 ? `${name.slice(0, 17)}…` : name;
 }
 
 function noteFor(step: ConnectStep): string {
@@ -266,10 +266,13 @@ export function ConnectGuide({
       : screen === "mode"
         ? "¿Ya conectaste tus sensores y equipos a la placa?"
         : screen === "done"
-          ? "Todo listo. Ya se puede compilar y subir el programa."
+          ? "Todo listo. Ahora arma tus reglas y pasa el programa a tu placa."
           : wired
             ? "Toca en el modelo el pin donde está cada cable."
             : "Sigue los pasos con la placa desconectada de la corriente.";
+
+  // Cambiar entre "te enseñamos" y "tú marcas": nunca debe leerse como "ya terminé".
+  const switchModeLabel = wired ? "Mejor enséñame dónde va cada cable" : "Márcalos tú en la placa";
 
   const changeBoardLink = (
     <button className="connect-guide__link" onClick={changeBoard}>
@@ -302,7 +305,10 @@ export function ConnectGuide({
     side = (
       <section className="connect-guide__panel">
         <h2>¿Cuál se parece a tu placa?</h2>
-        <p className="connect-guide__sub">Cuenta los pines de un solo lado de tu ESP32. Al elegir una opción, el modelo cambia.</p>
+        <p className="connect-guide__sub">
+          Cuenta los pines de un lado de tu ESP32: si son 15, es la de 30 pines; si son 19, es la de 38. Al elegir una opción, el
+          modelo cambia.
+        </p>
         <div className="connect-guide__options">
           {BOARD_MODELS.map((m) => (
             <button key={m} className="connect-guide__choice" aria-pressed={preview === m} onClick={() => setPreview(m)}>
@@ -361,7 +367,9 @@ export function ConnectGuide({
           <div>
             <h2>{wired ? "¡Listo! Ya sabemos dónde está cada cosa" : "¡Listo! Ya conectaste todo"}</h2>
             <p className="connect-guide__sub">
-              VCC va a {wired ? "cualquier pin de corriente" : "3V3 (o a 5V/VIN en los relevadores)"} y GND a cualquier GND.
+              {wired
+                ? "Los cables de corriente (VCC) y de tierra (GND) pueden ir en cualquier pin de corriente y de tierra."
+                : "Los cables de corriente (VCC) y de tierra (GND) quedan como te enseñamos en cada paso."}
             </p>
           </div>
         </div>
@@ -385,11 +393,16 @@ export function ConnectGuide({
           })}
         </ul>
         <div className="connect-guide__actions">
-          <button onClick={() => chooseMode(wired ? "GUIDE" : "WIRED")}>{wired ? "Mejor enséñame dónde va" : "Mi placa ya está armada"}</button>
           <button className="connect-guide__primary" onClick={onDone}>
             Continuar a mis reglas <ArrowIcon size={16} />
           </button>
         </div>
+        <p className="connect-guide__meta">
+          {wired ? "" : "¿Pusiste los cables en otros pines? "}
+          <button className="connect-guide__link" onClick={() => chooseMode(wired ? "GUIDE" : "WIRED")}>
+            {switchModeLabel}
+          </button>
+        </p>
       </section>
     );
   } else if (current) {
@@ -404,7 +417,7 @@ export function ConnectGuide({
               Paso {currentIndex + 1} de {steps.length}
             </span>
             <button className="connect-guide__link" onClick={() => chooseMode(wired ? "GUIDE" : "WIRED")}>
-              {wired ? "Mejor enséñame dónde va" : "Mi placa ya está armada"}
+              {wired ? "Mejor enséñame dónde va" : "¿Ya estaban puestos? Márcalos tú"}
             </button>
           </div>
           <h2 className="connect-guide__step-title">{current.name}</h2>

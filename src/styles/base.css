@@ -69,6 +69,13 @@
   --page-gutter: 32px;
   --sidebar-width: 232px;
 
+  /* Escala de toda la interfaz. Las medidas van en px pensadas para 1280–1600
+     de ancho; en monitores grandes todo se veía diminuto y con mucho vacío,
+     así que ahí se agranda todo junto (letra, botones, tarjetas, barra). La
+     aplican .app (App.css) y lo que se pinta fuera de ella: el asistente de
+     reglas y su menú (RuleWizard.css). */
+  --ui-zoom: 1;
+
   color-scheme: light;
   color: var(--color-text);
   background-color: var(--color-bg);
@@ -82,6 +89,20 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
+}
+
+/* 1920×1080 se ve como ~1745×980 y 2560×1440 como ~2050×1150. También pide
+   alto, para no agrandar una ventana ancha pero bajita. */
+@media (min-width: 1800px) and (min-height: 950px) {
+  :root {
+    --ui-zoom: 1.1;
+  }
+}
+
+@media (min-width: 2300px) and (min-height: 1250px) {
+  :root {
+    --ui-zoom: 1.25;
+  }
 }
 
 /* Tema oscuro (botón "Apariencia" de la barra lateral; ver useTheme.ts). Figma

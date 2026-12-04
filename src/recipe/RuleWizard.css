@@ -13,7 +13,10 @@
 
 .wizard {
   width: min(640px, 100%);
-  max-height: calc(100vh - 48px);
+  /* Va fuera de .app (en document.body): lleva su propia escala. Con zoom,
+     100vh crece con ella; por eso se divide. */
+  zoom: var(--ui-zoom);
+  max-height: calc((100vh - 48px) / var(--ui-zoom));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -264,6 +267,8 @@
 .wizard__menu {
   position: fixed;
   z-index: 110;
+  /* Misma escala que la app; su top/left se dividen entre ella (RuleWizard.tsx). */
+  zoom: var(--ui-zoom);
   max-width: 320px;
   max-height: 280px;
   overflow-y: auto;

@@ -58,13 +58,61 @@
   background: var(--color-accent-bg);
 }
 
-/* --- Área de trabajo: reglas a la izquierda, código a la derecha --- */
+/* --- Área de trabajo: las reglas mandan (todo lo que sobra) y el código va a
+   la derecha, más angosto y plegable a una franja con "Ver el código". --- */
 .recipe-editor__work {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: clamp(300px, 40%, 392px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(480px, 42%, 760px);
   gap: 20px;
+}
+
+.recipe-editor__work--code-hidden {
+  grid-template-columns: minmax(0, 1fr) 56px;
+}
+
+/* Franja del código plegado: un botón alto con el texto en vertical. */
+.recipe-editor__show-code {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recipe-editor__show-code span {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.3px;
+}
+
+.recipe-editor__show-code:hover {
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-bg);
+}
+
+/* Las reglas en retícula: una columna en pantallas medianas, dos o más en grandes. */
+.recipe-editor__rules {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 12px;
+}
+
+.recipe-editor__suggestions {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
 }
 
 .recipe-editor__panel {
@@ -474,9 +522,21 @@
     overflow-y: auto;
   }
 
-  .recipe-editor__work {
+  .recipe-editor__work,
+  .recipe-editor__work--code-hidden {
     flex: none;
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Plegado y apilado, el botón es una barra a lo ancho. */
+  .recipe-editor__show-code {
+    flex-direction: row;
+    justify-content: center;
+    padding: 12px 16px;
+  }
+
+  .recipe-editor__show-code span {
+    writing-mode: horizontal-tb;
   }
 
   .recipe-editor__panel-body {

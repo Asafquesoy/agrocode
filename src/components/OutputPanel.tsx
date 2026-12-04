@@ -8,7 +8,7 @@ import { generateCpp } from "../compiler/cppGenerator";
 import { cell, generateIntermediateCode, type IRProgram } from "../compiler/intermediateCode";
 import type { DeviceRegistry } from "../compiler/device";
 import { inferSensorTypes } from "../compiler/inferTypes";
-import { CopyIcon, SaveIcon, VerifiedIcon, WarningIcon } from "./Icons";
+import { CopyIcon, HidePanelIcon, SaveIcon, VerifiedIcon, WarningIcon } from "./Icons";
 import { CppLine, LanguageLine } from "./CodeHighlight";
 import { copySketch, saveSketch } from "./exportSketch";
 import { CompilePanel } from "./CompilePanel";
@@ -242,11 +242,12 @@ function QuadrupleTable({ ir }: { ir: IRProgram }) {
   );
 }
 
-const TABS: { id: Tab; label: string }[] = [
+// `short`: el nombre que se usa cuando el panel es angosto (ver OutputPanel.css).
+const TABS: { id: Tab; label: string; short?: string }[] = [
   { id: "language", label: "Lenguaje" },
   { id: "types", label: "Análisis" },
   { id: "ir", label: "Código intermedio" },
-  { id: "cpp", label: "C++ (ESP32)" },
+  { id: "cpp", label: "C++ (ESP32)", short: "C++" },
   { id: "write", label: "Escribir" },
 ];
 
@@ -257,10 +258,13 @@ export function OutputPanel({
   program,
   registry,
   cppBlocked = null,
+  onHide,
 }: {
   program: Program | null;
   registry: DeviceRegistry;
   cppBlocked?: { text: string; action: { label: string; onClick: () => void } } | null;
+  // Con `onHide`, la fila de pestañas trae un botón para plegar el panel.
+  onHide?: () => void;
 }) {
   const [tab, setTab] = useState<Tab>("language");
   const [exportNotice, setExportNotice] = useState<{ text: string; error: boolean } | null>(null);
@@ -338,18 +342,30 @@ export function OutputPanel({
             onClick={() => setTab(t.id)}
             disabled={!program && t.id !== "write"}
           >
-            {t.label}
+            {t.short ? (
+              <>
+                <span className="output-panel__tab-long">{t.label}</span>
+                <span className="output-panel__tab-short">{t.short}</span>
+              </>
+            ) : (
+              t.label
+            )}
             {t.id === "types" && program && (
               <span className={`output-panel__badge${hasErrors ? " output-panel__badge--error" : ""}`}>{errorCount}</span>
             )}
           </button>
         ))}
+        {onHide && (
+          <button className="output-panel__hide" onClick={onHide} title="Ocultar el código" aria-label="Ocultar el código">
+            <HidePanelIcon size={18} />
+          </button>
+        )}
       </div>
 
       <div className="output-panel__content">
         {!program && tab !== "write" && (
           <p className="output-panel__empty">
-            Todavía no hay reglas. Crea una regla o prueba la pestaña «Escribir».
+            Todavía no hay reglas. Cuando agregues una, aquí verás el programa que se arma con ella.
           </p>
         )}
 

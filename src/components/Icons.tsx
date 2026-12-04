@@ -28,6 +28,8 @@ import {
   Workflow,
   House,
   X,
+  CodeXml,
+  PanelRightClose,
   type LucideIcon,
   type LucideProps,
 } from "lucide-react";
@@ -74,6 +76,8 @@ export const ConnectIcon = withThinStroke(Cable);
 export const RulesIcon = withThinStroke(Workflow);
 export const HomeIcon = withThinStroke(House);
 export const CloseIcon = withThinStroke(X);
+export const CodeIcon = withThinStroke(CodeXml);
+export const HidePanelIcon = withThinStroke(PanelRightClose);
 
 // Sol y luna del selector "Apariencia": dibujo propio del diseño de Figma (no
 // son de lucide). El centro del sol y la luna se rellenan cuando su tema está

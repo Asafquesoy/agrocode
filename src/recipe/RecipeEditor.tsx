@@ -16,11 +16,37 @@ import { DeviceSetup } from "./DeviceSetup";
 import { Breadcrumb, SaveBadge } from "./PageHeader";
 import { OutputPanel } from "../components/OutputPanel";
 import { UploadBar } from "../components/UploadBar";
-import { SidebarDevice, type DeviceView } from "../components/Sidebar";
-import { EditIcon, FlowIcon, PlusIcon, RemoveIcon, WarningIcon } from "../components/Icons";
+import { SidebarDevice, type DeviceStepTarget, type DeviceView, type StepsDone } from "../components/Sidebar";
+import { deviceProgress } from "./progress";
+import { CodeIcon, EditIcon, FlowIcon, PlusIcon, RemoveIcon, WarningIcon } from "../components/Icons";
 import "./RecipeEditor.css";
 
 type View = DeviceView;
+
+// El panel del código (Lenguaje, Análisis, C++…) se puede plegar para que el
+// agricultor vea solo sus reglas; la elección se recuerda en esta computadora.
+const CODE_PANEL_KEY = "agrocode-code-panel";
+
+function readCodeShown(): boolean {
+  try {
+    return localStorage.getItem(CODE_PANEL_KEY) !== "hidden";
+  } catch {
+    return true;
+  }
+}
+
+function useCodePanel(): [boolean, (shown: boolean) => void] {
+  const [shown, setShown] = useState(readCodeShown);
+  const update = (next: boolean) => {
+    setShown(next);
+    try {
+      localStorage.setItem(CODE_PANEL_KEY, next ? "shown" : "hidden");
+    } catch {
+      // Sin almacenamiento solo se pierde el recuerdo de la elección.
+    }
+  };
+  return [shown, update];
+}
 
 export function RecipeEditor({
   stored,
@@ -37,8 +63,9 @@ export function RecipeEditor({
   sidebarSlot?: HTMLElement | null;
 }) {
   const [device, setDevice] = useState<Device>(stored.device);
-  // Un dispositivo nuevo (sin cultivo) arranca en Configurar; uno ya armado, en sus reglas.
-  const [view, setView] = useState<View>(() => (stored.device.crop.trim() ? "RULES" : "SETUP"));
+  // Se abre en el primer paso que falta (el mismo que dice su tarjeta en la
+  // lista); uno nuevo, en Sensores y equipos, y uno ya listo, en sus reglas.
+  const [view, setView] = useState<View>(() => deviceProgress(stored.device).next);
   // Mientras el dispositivo nuevo no pasa a sus reglas, Configurar es "Crear dispositivo"; después, "Editar".
   const [creating, setCreating] = useState(() => !stored.device.crop.trim());
   const { status, flush } = useAutosave(stored.id, device);
@@ -54,6 +81,7 @@ export function RecipeEditor({
   const continueToRules = useRef<((target?: View) => void) | null>(null);
   // null = asistente cerrado; { rule: undefined } = regla nueva; { rule } = editar.
   const [wizard, setWizard] = useState<{ rule?: Rule } | null>(null);
+  const [codeShown, setCodeShown] = useCodePanel();
 
   const registry = useMemo(() => deviceRegistry(device), [device]);
   const program = useMemo(() => deviceToProgram(device), [device]);
@@ -128,15 +156,20 @@ export function RecipeEditor({
     else setView(next);
   }
 
+  // "Subir a la placa" (paso 4) lleva a las reglas e ilumina el pie de subir.
+  const [uploadAttention, setUploadAttention] = useState(0);
+  function selectStep(target: DeviceStepTarget) {
+    if (target !== "UPLOAD") return selectView(target);
+    selectView("RULES");
+    setUploadAttention((n) => n + 1);
+  }
+
+  const progress = useMemo(() => deviceProgress(device), [device]);
+  const stepsDone: StepsDone = { SETUP: progress.setup, CONNECT: progress.connect, RULES: progress.rules, UPLOAD: progress.ready };
+
   const deviceNav = sidebarSlot
     ? createPortal(
-        <SidebarDevice
-          name={device.name}
-          crop={device.crop}
-          view={view}
-          connected={device.sensors.length + device.actuators.length === 0 ? null : connected}
-          onSelect={selectView}
-        />,
+        <SidebarDevice name={device.name} crop={device.crop} view={view} done={stepsDone} onSelect={selectStep} />,
         sidebarSlot
       )
     : null;
@@ -194,10 +227,8 @@ export function RecipeEditor({
             <div className="recipe-editor__titles">
               <Breadcrumb current={deviceName} onBack={() => void goBack()} />
               <div className="page-heading">
-                <h1>
-                  {deviceName} · {registry.cropLabel}
-                </h1>
-                <p>Crea, consulta y edita las reglas que automatizan tu cultivo.</p>
+                <h1>Reglas y código</h1>
+                <p>Dile a tu placa cuándo encender o apagar tus equipos en {device.crop.trim() || "tu cultivo"}.</p>
               </div>
             </div>
             <SaveBadge status={status} />
@@ -206,7 +237,7 @@ export function RecipeEditor({
             </button>
           </div>
 
-          <div className="recipe-editor__work">
+          <div className={`recipe-editor__work${codeShown ? "" : " recipe-editor__work--code-hidden"}`}>
             <section className="recipe-editor__panel" aria-labelledby="recipe-editor-rules">
               <div className="recipe-editor__panel-head">
                 <h2 id="recipe-editor-rules">Mis reglas</h2>
@@ -231,12 +262,14 @@ export function RecipeEditor({
                   </div>
                 )}
                 {device.rules.length === 0 && (
-                  <p className="recipe-editor__hint">Aún no hay reglas. Crea una con «Nueva regla» o prueba la pestaña «Escribir».</p>
+                  <p className="recipe-editor__hint">Aún no hay reglas. Crea una con «Nueva regla» o agrega una de las sugerencias.</p>
                 )}
                 {!canBuildRules && (
                   <p className="recipe-editor__hint">Registra al menos un sensor y un equipo para armar reglas.</p>
                 )}
 
+                {device.rules.length > 0 && (
+                <div className="recipe-editor__rules">
                 {device.rules.map((rule, i) => {
                   const editable = canEditInWizard(rule, registry);
                   const hasError = rulesWithErrors.has(rule.id);
@@ -278,12 +311,14 @@ export function RecipeEditor({
                       ))}
                       {hasError && (
                         <p className="recipe-editor__rule-error">
-                          <WarningIcon size={14} /> Error semántico: revísalo en la pestaña «Análisis».
+                          <WarningIcon size={14} /> Esta regla tiene un problema: edítala o quítala para poder subir el programa.
                         </p>
                       )}
                     </div>
                   );
                 })}
+                </div>
+                )}
 
                 {alwaysOn.length > 0 && (
                   <p className="recipe-editor__notice" role="status">
@@ -297,12 +332,14 @@ export function RecipeEditor({
                 {suggestions.length > 0 && (
                   <>
                     <p className="recipe-editor__subhead">Sugerencias para tu dispositivo</p>
-                    {suggestions.map((rule) => (
-                      <button key={rule.id} className="recipe-editor__suggestion" onClick={() => addSuggestion(rule)}>
-                        <PlusIcon size={16} />
-                        <span>{rule.name}</span>
-                      </button>
-                    ))}
+                    <div className="recipe-editor__suggestions">
+                      {suggestions.map((rule) => (
+                        <button key={rule.id} className="recipe-editor__suggestion" onClick={() => addSuggestion(rule)}>
+                          <PlusIcon size={16} />
+                          <span>{rule.name}</span>
+                        </button>
+                      ))}
+                    </div>
                   </>
                 )}
               </div>
@@ -318,11 +355,19 @@ export function RecipeEditor({
               )}
             </section>
 
-            <OutputPanel
-              program={device.rules.length > 0 ? program : null}
-              registry={registry}
-              cppBlocked={wiringMissing ? { text: wiringMissing, action: goConnect } : null}
-            />
+            {codeShown ? (
+              <OutputPanel
+                program={device.rules.length > 0 ? program : null}
+                registry={registry}
+                cppBlocked={wiringMissing ? { text: wiringMissing, action: goConnect } : null}
+                onHide={() => setCodeShown(false)}
+              />
+            ) : (
+              <button className="recipe-editor__show-code" onClick={() => setCodeShown(true)} title="Ver el programa que se arma con tus reglas">
+                <CodeIcon size={18} />
+                <span>Ver el código</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -331,6 +376,7 @@ export function RecipeEditor({
           blocked={uploadBlocked}
           blockedTitle={uploadBlocked && uploadBlocked === wiringMissing ? "Falta «Cómo conectar»" : undefined}
           action={uploadBlocked && uploadBlocked === wiringMissing ? goConnect : undefined}
+          attention={uploadAttention}
         />
       </div>
     </>

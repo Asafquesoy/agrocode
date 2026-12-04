@@ -208,8 +208,15 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+}
+
+/* En ventanas angostas los cuatro pasos van de dos en dos. */
+@media (max-width: 1180px) {
+  .device-home__steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .device-home__steps li {
@@ -285,9 +292,56 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  /* Tarjetas de 340 a 460 px de mínimo según el ancho: 3 columnas a 1366,
+     4 a 1920 y a 2560, sin columnas de teléfono ni tarjetas diminutas. */
+  grid-template-columns: repeat(auto-fill, minmax(clamp(340px, 24%, 460px), 1fr));
   align-content: start;
   gap: 16px;
+}
+
+/* Avance del dispositivo: 4 segmentos (los pasos de la barra lateral) y qué falta. */
+.device-home__progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.device-home__track {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.device-home__track span {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-border-soft);
+}
+
+.device-home__track span.done {
+  background: var(--color-primary);
+}
+
+.device-home__status {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.device-home__status--pending {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.device-home__status--ready {
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
 }
 
 /* Tarjeta de dispositivo (Figma "v2/Tarjeta/Dispositivo"). */

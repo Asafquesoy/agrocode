@@ -49,6 +49,42 @@
   color: var(--color-heading);
 }
 
+/* Botón para plegar el panel (pantalla de reglas): al final de las pestañas. */
+.output-panel__tabs .output-panel__hide {
+  margin-left: auto;
+  width: 40px;
+  padding: 0;
+}
+
+.output-panel__tab-short {
+  display: none;
+}
+
+/* Panel angosto (a un lado de las reglas): pestañas más compactas para que
+   quepan las cinco sin scroll oculto. */
+.output-panel {
+  container-type: inline-size;
+}
+
+@container (max-width: 620px) {
+  .output-panel__tabs {
+    padding: 0 4px;
+  }
+
+  .output-panel__tabs button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+
+  .output-panel__tab-long {
+    display: none;
+  }
+
+  .output-panel__tab-short {
+    display: inline;
+  }
+}
+
 .output-panel__tabs button:disabled {
   cursor: default;
   opacity: 0.6;

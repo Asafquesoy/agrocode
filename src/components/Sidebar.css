@@ -148,23 +148,79 @@
   outline-color: var(--lime);
 }
 
-/* Punto de "Cómo conectar": ámbar si falta, lima si ya está listo. */
-.sidebar__status {
+/* Pasos numerados del dispositivo abierto, unidos por una línea fina:
+   número en anillo si falta, anillo ámbar en el que sigue y palomita lima en
+   los terminados. */
+.sidebar__steps {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar__steps::before {
+  content: "";
+  position: absolute;
+  left: 22.5px;
+  top: 20px;
+  bottom: 20px;
+  width: 1px;
+  background: var(--frame-selector);
+}
+
+.sidebar__step-badge {
+  position: relative;
   flex: none;
-  margin-left: auto;
-  width: 9px;
-  height: 9px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
+  border: 1.5px solid #4a5d52;
+  background: var(--frame-sidebar);
+  color: var(--frame-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
 }
 
-.sidebar__status--missing {
-  background: #e2b75c;
-  box-shadow: 0 0 0 3px #3a3119;
+.sidebar__step--next .sidebar__step-badge {
+  border-color: #e2b75c;
+  color: #f0cf86;
 }
 
-.sidebar__status--ok {
+.sidebar__step--done .sidebar__step-badge {
+  border-color: var(--lime);
   background: var(--lime);
+  color: var(--color-on-primary);
+}
+
+/* Paso 4: listo para subir; el número queda en lima (no hay palomita: no
+   sabemos si ya se subió). */
+.sidebar__step--upload.sidebar__step--done .sidebar__step-badge {
+  background: var(--frame-sidebar);
+  color: var(--lime);
+}
+
+.sidebar__item[aria-current="page"] .sidebar__step-badge {
   box-shadow: 0 0 0 3px var(--frame-active);
+}
+
+/* La palomita no se pinta de lima como los iconos de la sección activa. */
+.sidebar__item[aria-current="page"] .sidebar__step-badge svg {
+  color: inherit;
+}
+
+.sidebar__item .sidebar__step-badge {
+  overflow: visible;
 }
 
 .sidebar__sr {

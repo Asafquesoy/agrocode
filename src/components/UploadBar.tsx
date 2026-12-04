@@ -28,13 +28,24 @@ export function UploadBar({
   blocked,
   blockedTitle,
   action,
+  attention = 0,
 }: {
   code: string;
   blocked: string | null;
   blockedTitle?: string;
   action?: { label: string; onClick: () => void };
+  // Cambia cada vez que el agricultor elige "Subir a la placa" en la barra
+  // lateral: el pie se ilumina un momento para que vea dónde está.
+  attention?: number;
 }) {
   const { available, ready, setReady } = useToolsReady();
+  const [flash, setFlash] = useState(false);
+  useEffect(() => {
+    if (attention === 0) return;
+    setFlash(true);
+    const timer = setTimeout(() => setFlash(false), 1600);
+    return () => clearTimeout(timer);
+  }, [attention]);
   const { status, stage, progress, log, working, stale, start } = useCompileOperation<"prepared" | "uploaded">(code);
   // Placas ESP32 conectadas por USB (se revisan solas cada pocos segundos).
   const [boards, setBoards] = useState<Placa[]>([]);
@@ -77,7 +88,7 @@ export function UploadBar({
   };
 
   function message(): { title: string; text: ReactNode; tone: Tone } {
-    const idleTitle = "Programa tu placa";
+    const idleTitle = "Paso 4: sube el programa a tu placa";
     if (!available) return { title: idleTitle, text: "Disponible en la app de escritorio.", tone: "normal" };
     if (working) {
       if (preparing) return { title: "Preparando las herramientas", text: stageText(stage, progress), tone: "normal" };
@@ -135,7 +146,7 @@ export function UploadBar({
   const Icon = tone === "ok" ? VerifiedIcon : tone === "normal" ? UploadIcon : WarningIcon;
 
   return (
-    <footer className={`upload-bar upload-bar--${tone}`}>
+    <footer className={`upload-bar upload-bar--${tone}${flash ? " upload-bar--attention" : ""}`}>
       <div className="upload-bar__info" role="status">
         <span className="upload-bar__icon">
           <Icon size={20} />

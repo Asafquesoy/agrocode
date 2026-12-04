@@ -189,7 +189,8 @@ export function DeviceSetup({
                     aria-label={`Agregar ${k.label.toLowerCase()}`}
                     onClick={k.add}
                   >
-                    <PlusIcon size={16} />
+                    <PlusIcon size={15} />
+                    <span>Agregar</span>
                   </button>
                 </div>
 
@@ -257,7 +258,8 @@ export function DeviceSetup({
           <div className="device-setup__titles">
             <Breadcrumb current={creating ? "Crear dispositivo" : device.name.trim() || "Mi dispositivo"} onBack={onBack} />
             <div className="page-heading">
-              <h1>{creating ? "Formulario de creación del dispositivo" : "Editar dispositivo"}</h1>
+              {/* El mismo nombre que en la barra lateral, para que el agricultor sepa dónde está. */}
+              <h1>Sensores y equipos</h1>
               <p>Cuéntanos qué deseas controlar y agrega los sensores y equipos que cuidarán de tu cultivo.</p>
             </div>
           </div>

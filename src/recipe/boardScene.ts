@@ -60,6 +60,12 @@ interface PinRecord {
 
 const geometryCache = new Map<BoardModel, Promise<{ color: string; geometry: THREE.BufferGeometry }[]>>();
 
+// Escala CSS que le toca a un elemento (--ui-zoom de base.css); 1 si el
+// navegador no la informa.
+function cssZoom(el: HTMLElement): number {
+  return (el as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+}
+
 function loadModel(model: BoardModel) {
   let parts = geometryCache.get(model);
   if (!parts) {
@@ -516,6 +522,13 @@ export class BoardScene {
     const h = this.host.clientHeight;
     if (!w || !h) return;
     const canvas = this.renderer.domElement;
+    // Con la interfaz agrandada (--ui-zoom) el lienzo se estira: se dibuja con
+    // más pixeles para que la placa no se vea borrosa.
+    const wanted = Math.min(2.5, (devicePixelRatio || 1) * cssZoom(this.host));
+    if (Math.abs(wanted - this.renderer.getPixelRatio()) > 0.01) {
+      this.renderer.setPixelRatio(wanted);
+      force = true;
+    }
     const ratio = this.renderer.getPixelRatio();
     if (force || canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
       this.renderer.setSize(w, h, true);
@@ -562,9 +575,12 @@ export class BoardScene {
       const pick = this.pick;
       this.tip.textContent = pick ? pick.tip(rec.pin) : rec.pin.label;
       canvas.style.cursor = pick ? (pick.canPick(rec.pin) ? "pointer" : "not-allowed") : "grab";
+      // El rectángulo y el mouse vienen en pixeles de pantalla; left/top se
+      // escriben sin la escala de la interfaz (--ui-zoom).
       const r = this.host.getBoundingClientRect();
-      this.tip.style.left = `${Math.min(r.width - 130, Math.max(130, e.clientX - r.left))}px`;
-      this.tip.style.top = `${e.clientY - r.top}px`;
+      const z = cssZoom(this.host);
+      this.tip.style.left = `${Math.min(r.width / z - 130, Math.max(130, (e.clientX - r.left) / z))}px`;
+      this.tip.style.top = `${(e.clientY - r.top) / z}px`;
       this.tip.hidden = false;
     });
     canvas.addEventListener("pointerleave", () => {

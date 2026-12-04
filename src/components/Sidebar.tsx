@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { ConnectIcon, DevicesIcon, FlowIcon, HomeIcon, MoonIcon, RulesIcon, SunIcon } from "./Icons";
+import { CheckIcon, DevicesIcon, HomeIcon, MoonIcon, SunIcon } from "./Icons";
 import { useTheme } from "./useTheme";
 import "./Sidebar.css";
 
@@ -82,28 +82,42 @@ export function Sidebar({
 
 export type DeviceView = "SETUP" | "CONNECT" | "RULES";
 
+// Pasos del grupo "Dispositivo abierto". "Subir a la placa" no es otra
+// pantalla: lleva a las reglas y señala el pie donde está el botón de subir.
+export type DeviceStepTarget = DeviceView | "UPLOAD";
+
+export interface StepsDone {
+  SETUP: boolean;
+  CONNECT: boolean;
+  RULES: boolean;
+  UPLOAD: boolean; // ya se puede subir (no sabemos si ya se subió)
+}
+
 // Grupo "Dispositivo abierto": el nombre y el cultivo del dispositivo y sus
-// tres pantallas; "Cómo conectar" dice si falta o ya está listo. Lo pinta
-// RecipeEditor (con un portal) porque es quien conoce el dispositivo en vivo y
-// decide si se puede salir de "Sensores y equipos".
+// pasos numerados, con palomita los terminados, para que el agricultor sepa
+// dónde va y qué sigue. Lo pinta RecipeEditor (con un portal) porque es quien
+// conoce el dispositivo en vivo y decide si se puede salir de "Sensores y equipos".
 export function SidebarDevice({
   name,
   crop,
   view,
-  connected,
+  done,
   onSelect,
 }: {
   name: string;
   crop: string;
   view: DeviceView;
-  connected: boolean | null; // null: sin aparatos, todavía no hay nada que conectar
-  onSelect: (view: DeviceView) => void;
+  done: StepsDone;
+  onSelect: (target: DeviceStepTarget) => void;
 }) {
-  const items: { id: DeviceView; label: string; Icon: LucideIcon }[] = [
-    { id: "SETUP", label: "Sensores y equipos", Icon: FlowIcon },
-    { id: "CONNECT", label: "Cómo conectar", Icon: ConnectIcon },
-    { id: "RULES", label: "Reglas y código", Icon: RulesIcon },
+  const items: { id: DeviceStepTarget; label: string; pending: string }[] = [
+    { id: "SETUP", label: "Sensores y equipos", pending: "Falta tu cultivo, un sensor y un equipo" },
+    { id: "CONNECT", label: "Cómo conectar", pending: "Falta conectar" },
+    { id: "RULES", label: "Reglas y código", pending: "Falta al menos una regla sin errores" },
+    { id: "UPLOAD", label: "Subir a la placa", pending: "Termina los pasos anteriores" },
   ];
+  // El primer paso sin terminar es "el que sigue".
+  const next = items.find((item) => !done[item.id])?.id;
   return (
     <nav className="sidebar__nav sidebar__device" aria-label="Dispositivo abierto">
       <p className="sidebar__label sidebar__label--group">Dispositivo abierto</p>
@@ -111,26 +125,29 @@ export function SidebarDevice({
         <span className="sidebar__device-name">{name.trim() || "Mi dispositivo"}</span>
         <span className="sidebar__device-crop">{crop.trim() || "Sin cultivo todavía"}</span>
       </div>
-      {items.map(({ id, label, Icon }) => (
-        <button
-          key={id}
-          className="sidebar__item"
-          aria-current={view === id ? "page" : undefined}
-          onClick={() => onSelect(id)}
-        >
-          <Icon size={18} />
-          <span>{label}</span>
-          {id === "CONNECT" && connected !== null && (
-            // "Cómo conectar" + una etiqueta no caben en el ancho de la barra: un punto de color.
-            <em
-              className={`sidebar__status sidebar__status--${connected ? "ok" : "missing"}`}
-              title={connected ? "Listo" : "Falta conectar"}
-            >
-              <span className="sidebar__sr">{connected ? "Listo" : "Falta"}</span>
-            </em>
-          )}
-        </button>
-      ))}
+      <ol className="sidebar__steps">
+        {items.map(({ id, label, pending }, i) => {
+          const isDone = done[id];
+          const state = isDone ? "done" : id === next ? "next" : "todo";
+          const hint = id === "UPLOAD" && isDone ? "Ya puedes subir el programa" : isDone ? "Listo" : pending;
+          return (
+            <li key={id}>
+              <button
+                className={`sidebar__item sidebar__step sidebar__step--${state}${id === "UPLOAD" ? " sidebar__step--upload" : ""}`}
+                aria-current={view === id ? "page" : undefined}
+                title={hint}
+                onClick={() => onSelect(id)}
+              >
+                <span className="sidebar__step-badge" aria-hidden="true">
+                  {isDone && id !== "UPLOAD" ? <CheckIcon size={13} /> : i + 1}
+                </span>
+                <span>{label}</span>
+                <span className="sidebar__sr">{`, paso ${i + 1}: ${hint}`}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
     </nav>
   );
 }
