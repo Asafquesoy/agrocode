@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { CheckIcon, DevicesIcon, HomeIcon, MoonIcon, SunIcon } from "./Icons";
+import { useInsideView } from "./useInsideView";
 import { useTheme } from "./useTheme";
 import "./Sidebar.css";
 
@@ -24,6 +25,7 @@ export function Sidebar({
   deviceSlot?: (el: HTMLDivElement | null) => void;
 }) {
   const [theme, setTheme] = useTheme();
+  const [inside, setInside] = useInsideView();
 
   return (
     <aside className="sidebar">
@@ -75,6 +77,19 @@ export function Sidebar({
             <span>Oscuro</span>
           </button>
         </div>
+        {/* Para el docente o el equipo: muestra las fases del compilador en el panel del código. */}
+        <button
+          className="sidebar__inside"
+          role="switch"
+          aria-checked={inside}
+          title="Muestra el lenguaje, el análisis de tipos, el código intermedio y «Escribir» junto al C++"
+          onClick={() => setInside(!inside)}
+        >
+          <span className="sidebar__inside-text">Ver cómo funciona por dentro</span>
+          <span className="sidebar__inside-track" aria-hidden="true">
+            <span className="sidebar__inside-knob" />
+          </span>
+        </button>
       </div>
     </aside>
   );

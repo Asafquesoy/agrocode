@@ -182,8 +182,12 @@ dispositivo y en monitores de 1920 o más todo se veía chico y con mucho vacío
   https://claude.ai/artifact/UtriWXryorCkRouCTqtreY (privada).
 - **Mis dispositivos:** tarjetas más anchas con 4 segmentos de avance y lo que falta; al abrir uno se llega al
   paso pendiente.
-- **Reglas y código:** las reglas son el área principal; el código va a un lado, plegable. En el asistente,
-  comparar con otra medición o con un equipo y encender un sensor quedan detrás de enlaces.
+- **Reglas y código:** las reglas son el área principal; el código va a un lado, plegado al principio. En el
+  asistente, comparar con otra medición o con un equipo y encender un sensor quedan detrás de enlaces, y el
+  resumen ya no muestra el tipo ni las reglas aplicadas.
+- **El compilador, para quien lo necesite:** el agricultor solo ve la pestaña C++. Lenguaje, Análisis, Código
+  intermedio y Escribir aparecen con el interruptor "Ver cómo funciona por dentro" de la barra lateral, para
+  el docente, las demostraciones y los informes.
 - **Cómo conectar:** se explica cómo contar los pines (15 de un lado → la de 30) y cambiar de modo ya no se
   lee como "ya terminé".
 - **Pantallas grandes:** toda la interfaz se agranda un 10 % desde 1800×950 y un 25 % desde 2300×1250

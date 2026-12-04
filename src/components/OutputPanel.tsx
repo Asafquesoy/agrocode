@@ -12,6 +12,7 @@ import { CopyIcon, HidePanelIcon, SaveIcon, VerifiedIcon, WarningIcon } from "./
 import { CppLine, LanguageLine } from "./CodeHighlight";
 import { copySketch, saveSketch } from "./exportSketch";
 import { CompilePanel } from "./CompilePanel";
+import { useInsideView } from "./useInsideView";
 import "./OutputPanel.css";
 
 type Tab = "language" | "types" | "ir" | "cpp" | "write";
@@ -266,7 +267,11 @@ export function OutputPanel({
   // Con `onHide`, la fila de pestañas trae un botón para plegar el panel.
   onHide?: () => void;
 }) {
-  const [tab, setTab] = useState<Tab>("language");
+  const [chosenTab, setTab] = useState<Tab>("language");
+  // Sin "Ver cómo funciona por dentro" solo queda la pestaña C++.
+  const [inside] = useInsideView();
+  const tabs = inside ? TABS : TABS.filter((t) => t.id === "cpp");
+  const tab: Tab = inside ? chosenTab : "cpp";
   const [exportNotice, setExportNotice] = useState<{ text: string; error: boolean } | null>(null);
 
   // Aviso breve que se borra solo a los ~2 s.
@@ -335,14 +340,14 @@ export function OutputPanel({
   return (
     <div className="output-panel">
       <div className="output-panel__tabs">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             className={tab === t.id ? "active" : ""}
             onClick={() => setTab(t.id)}
             disabled={!program && t.id !== "write"}
           >
-            {t.short ? (
+            {t.short && inside ? (
               <>
                 <span className="output-panel__tab-long">{t.label}</span>
                 <span className="output-panel__tab-short">{t.short}</span>
@@ -405,7 +410,7 @@ export function OutputPanel({
         {program && tab === "cpp" &&
           (hasErrors ? (
             <p className="output-panel__blocked">
-              <WarningIcon size={16} /> Corrige los errores de tipos antes de generar el código para el ESP32.
+              <WarningIcon size={16} /> Hay una regla con problemas: corrígela antes de generar el código para el ESP32.
             </p>
           ) : cppBlocked ? (
             <div className="output-panel__blocked output-panel__blocked--connect" role="status">
@@ -450,7 +455,7 @@ export function OutputPanel({
           <span className="output-panel__footer-status">
             {hasErrors ? `${errorCount} error${errorCount === 1 ? "" : "es"}` : "Sin errores"}
           </span>
-          {appliedRules.length > 0 && (
+          {inside && appliedRules.length > 0 && (
             <>
               <span aria-hidden="true">·</span>
               <span>

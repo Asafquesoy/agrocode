@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { Rule } from "../compiler/ast";
 import { generateCpp } from "../compiler/cppGenerator";
@@ -16,6 +16,7 @@ import { DeviceSetup } from "./DeviceSetup";
 import { Breadcrumb, SaveBadge } from "./PageHeader";
 import { OutputPanel } from "../components/OutputPanel";
 import { UploadBar } from "../components/UploadBar";
+import { useInsideView } from "../components/useInsideView";
 import { SidebarDevice, type DeviceStepTarget, type DeviceView, type StepsDone } from "../components/Sidebar";
 import { deviceProgress } from "./progress";
 import { CodeIcon, EditIcon, FlowIcon, PlusIcon, RemoveIcon, WarningIcon } from "../components/Icons";
@@ -23,28 +24,29 @@ import "./RecipeEditor.css";
 
 type View = DeviceView;
 
-// El panel del código (Lenguaje, Análisis, C++…) se puede plegar para que el
-// agricultor vea solo sus reglas; la elección se recuerda en esta computadora.
+// El panel del código (C++, y con "Ver cómo funciona por dentro" también
+// Lenguaje, Análisis…) sale plegado por omisión para que el agricultor vea solo
+// sus reglas; si lo abre o lo pliega, la elección se recuerda en esta computadora.
 const CODE_PANEL_KEY = "agrocode-code-panel";
 
 function readCodeShown(): boolean {
   try {
-    return localStorage.getItem(CODE_PANEL_KEY) !== "hidden";
+    return localStorage.getItem(CODE_PANEL_KEY) === "shown";
   } catch {
-    return true;
+    return false;
   }
 }
 
 function useCodePanel(): [boolean, (shown: boolean) => void] {
   const [shown, setShown] = useState(readCodeShown);
-  const update = (next: boolean) => {
+  const update = useCallback((next: boolean) => {
     setShown(next);
     try {
       localStorage.setItem(CODE_PANEL_KEY, next ? "shown" : "hidden");
     } catch {
       // Sin almacenamiento solo se pierde el recuerdo de la elección.
     }
-  };
+  }, []);
   return [shown, update];
 }
 
@@ -82,6 +84,13 @@ export function RecipeEditor({
   // null = asistente cerrado; { rule: undefined } = regla nueva; { rule } = editar.
   const [wizard, setWizard] = useState<{ rule?: Rule } | null>(null);
   const [codeShown, setCodeShown] = useCodePanel();
+  // Al prender "Ver cómo funciona por dentro" se abre el panel, para que se note el cambio.
+  const [inside] = useInsideView();
+  const insideBefore = useRef(inside);
+  useEffect(() => {
+    if (inside && !insideBefore.current) setCodeShown(true);
+    insideBefore.current = inside;
+  }, [inside, setCodeShown]);
 
   const registry = useMemo(() => deviceRegistry(device), [device]);
   const program = useMemo(() => deviceToProgram(device), [device]);

@@ -106,9 +106,10 @@ descripción más detallada de la arquitectura.
 El analizador semántico (`src/compiler/typeChecker.ts` + `src/compiler/symbolTable.ts`) se puede
 recorrer de dos formas, ambas usando el mismo código:
 
-1. **Desde la interfaz**: en "Reglas y código", la pestaña **Escribir** del panel del código permite pegar
-   texto del lenguaje a mano y ver el análisis (`parseProgram` + `checkProgram`). Si el panel está plegado,
-   se abre con **Ver el código**, a la derecha de las reglas.
+1. **Desde la interfaz**: prender **Ver cómo funciona por dentro** (abajo en la barra lateral, debajo de
+   Apariencia). En "Reglas y código" el panel del código muestra entonces, además del C++, el Lenguaje, el
+   Análisis de tipos, el Código intermedio y la pestaña **Escribir**, que permite pegar texto del lenguaje a
+   mano y ver el análisis (`parseProgram` + `checkProgram`). Apagado, el agricultor solo ve el C++.
 2. **Desde la consola**, con el CLI:
    ```bash
    npm run analyze -- examples/
