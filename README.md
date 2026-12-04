@@ -20,6 +20,15 @@ Al abrir la app, **Inicio** lleva directo al dispositivo que quedó a medias y d
 la primera vez explica los pasos y qué piezas hacen falta. **Mis dispositivos** muestra cuánto lleva cada uno.
 Todo se guarda solo.
 
+En "Reglas y código", el panel del código sale plegado (se abre con **Ver el código**) y al agricultor solo le
+muestra el C++ que va a la placa. Para el docente o el equipo, el interruptor **Ver cómo funciona por dentro**
+(abajo en la barra lateral) agrega las fases del compilador: lenguaje, análisis de tipos, código intermedio y
+la pestaña Escribir.
+
+Los cambios de pantalla, abrir y cerrar ventanas o paneles y quitar cosas van animados. Si en Windows están
+apagados los **Efectos de animación** (Configuración › Accesibilidad › Efectos visuales), la app cambia al
+instante.
+
 ## Preparar una PC (Windows)
 
 1. Clonar el repositorio con git (o hacer `git pull` si ya se tiene).
