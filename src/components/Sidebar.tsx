@@ -50,27 +50,29 @@ export function Sidebar({
       <div ref={deviceSlot} />
 
       <div className="sidebar__appearance">
-        <p className="sidebar__appearance-label" id="sidebar-appearance">
+        <p className="sidebar__label" id="sidebar-appearance">
           Apariencia
         </p>
-        <div className="sidebar__themes" role="group" aria-labelledby="sidebar-appearance">
+        {/* Interruptor tipo píldora: la perilla lima se desliza hacia el tema elegido. */}
+        <div className="sidebar__themes" data-active={theme} role="group" aria-labelledby="sidebar-appearance">
+          <span className="sidebar__theme-thumb" aria-hidden="true" />
           <button
-            className="sidebar__theme"
-            aria-label="Tema claro"
+            className="sidebar__theme sidebar__theme--light"
             title="Tema claro"
             aria-pressed={theme === "light"}
             onClick={() => setTheme("light")}
           >
             <SunIcon filled={theme === "light"} />
+            <span>Claro</span>
           </button>
           <button
-            className="sidebar__theme"
-            aria-label="Tema oscuro"
+            className="sidebar__theme sidebar__theme--dark"
             title="Tema oscuro"
             aria-pressed={theme === "dark"}
             onClick={() => setTheme("dark")}
           >
             <MoonIcon filled={theme === "dark"} />
+            <span>Oscuro</span>
           </button>
         </div>
       </div>
