@@ -28,10 +28,30 @@ const stopped = (code: string) =>
   [...(code.match(/aht20_fallos == 3[\s\S]*?\n {4}}/)?.[0] ?? "").matchAll(/digitalWrite\(PIN_(\w+), LOW\)/g)].map((m) => m[1]);
 
 describe("generador de C++", () => {
-  it("lee los sensores analógicos según el tipo inferido", () => {
-    expect(cpp(rule("a", comparison("SUELO", "<", 30), on))).toContain("int lectura_SUELO = map(analogRead(PIN_SUELO), 0, 4095, 0, 100);");
-    expect(cpp(rule("a", comparison("SUELO", "<", 30.5, "DECIMAL"), on))).toContain("float lectura_SUELO = 0 + analogRead(PIN_SUELO) * 100 / 4095.0;");
-    expect(cpp(rule("a", comparison("LLUVIA", "=", 0), on))).toContain("bool lectura_LLUVIA = digitalRead(PIN_LLUVIA) == HIGH;");
+  it("lee suelo y lluvia de seco a mojado según el tipo inferido, sin salirse del rango", () => {
+    const entero = cpp(rule("a", comparison("SUELO", "<", 30), on));
+    expect(entero).toContain("int crudo_SUELO = analogRead(PIN_SUELO);");
+    expect(entero).toContain("int lectura_SUELO = constrain(map(crudo_SUELO, 4095, 1500, 0, 100), 0, 100);");
+    expect(cpp(rule("a", comparison("SUELO", "<", 30.5, "DECIMAL"), on))).toContain(
+      "float lectura_SUELO = constrain(0 + (4095 - crudo_SUELO) * 100 / 2595.0, 0, 100);"
+    );
+    // "Llueve" (= 1) es la lectura mojada, no un HIGH del pin.
+    const lluvia = cpp(rule("a", comparison("LLUVIA", "=", 0), on));
+    expect(lluvia).toContain("bool lectura_LLUVIA = map(crudo_LLUVIA, 4095, 1500, 0, 100) >= 50;");
+    expect(lluvia).not.toContain("digitalRead");
+  });
+
+  it("usa los valores del sensor que eligió el agricultor", () => {
+    const withVariant = (variant: "PALETA" | "NO_SE" | undefined) => {
+      const d = device([rule("a", comparison("SUELO", "<", 30), on)]);
+      d.sensors[0] = { ...d.sensors[0], variant };
+      return generateCpp(deviceToProgram(d), deviceRegistry(d));
+    };
+    const paleta = withVariant("PALETA");
+    expect(paleta).toContain("map(crudo_SUELO, 3000, 1200, 0, 100)");
+    expect(paleta).toContain("// Suelo (sensor: Paleta plana)");
+    expect(withVariant("NO_SE")).toContain("sensor desconocido: valores comunes, pueden no ser exactos");
+    expect(withVariant(undefined)).toContain("sensor sin elegir: valores comunes, pueden no ser exactos");
   });
 
   it("sin sensores I2C no incluye nada del AHT20", () => {

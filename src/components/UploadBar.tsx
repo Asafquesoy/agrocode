@@ -21,9 +21,31 @@ function uploadErrorText(message: string): string {
 
 // Pie fijo de la pantalla de reglas: detecta la placa y le sube el programa. El
 // agricultor no ve ni elige puertos. `blocked` dice por qué todavía no se puede
-// subir (sin reglas o con errores).
-export function UploadBar({ code, blocked }: { code: string; blocked: string | null }) {
+// subir (sin reglas, con errores o sin pasar por "Cómo conectar"); con
+// `action`, el botón lleva a resolverlo en vez de "Subir al ESP32".
+export function UploadBar({
+  code,
+  blocked,
+  blockedTitle,
+  action,
+  attention = 0,
+}: {
+  code: string;
+  blocked: string | null;
+  blockedTitle?: string;
+  action?: { label: string; onClick: () => void };
+  // Cambia cada vez que el agricultor elige "Subir a la placa" en la barra
+  // lateral: el pie se ilumina un momento para que vea dónde está.
+  attention?: number;
+}) {
   const { available, ready, setReady } = useToolsReady();
+  const [flash, setFlash] = useState(false);
+  useEffect(() => {
+    if (attention === 0) return;
+    setFlash(true);
+    const timer = setTimeout(() => setFlash(false), 1600);
+    return () => clearTimeout(timer);
+  }, [attention]);
   const { status, stage, progress, log, working, stale, start } = useCompileOperation<"prepared" | "uploaded">(code);
   // Placas ESP32 conectadas por USB (se revisan solas cada pocos segundos).
   const [boards, setBoards] = useState<Placa[]>([]);
@@ -66,7 +88,7 @@ export function UploadBar({ code, blocked }: { code: string; blocked: string | n
   };
 
   function message(): { title: string; text: ReactNode; tone: Tone } {
-    const idleTitle = "Programa tu placa";
+    const idleTitle = "Paso 4: sube el programa a tu placa";
     if (!available) return { title: idleTitle, text: "Disponible en la app de escritorio.", tone: "normal" };
     if (working) {
       if (preparing) return { title: "Preparando las herramientas", text: stageText(stage, progress), tone: "normal" };
@@ -89,7 +111,7 @@ export function UploadBar({ code, blocked }: { code: string; blocked: string | n
             : "No se pudo preparar el programa. Revisa el detalle en la pestaña C++ con «Compilar para ESP32».";
       return { title: "Algo salió mal", text, tone: "error" };
     }
-    if (blocked) return { title: idleTitle, text: blocked, tone: "normal" };
+    if (blocked) return { title: blockedTitle ?? idleTitle, text: blocked, tone: action ? "warning" : "normal" };
     if (uploaded && !stale) {
       return { title: "Programa cargado en el ESP32", text: "Tu placa ya trabaja con estas reglas.", tone: "ok" };
     }
@@ -124,17 +146,21 @@ export function UploadBar({ code, blocked }: { code: string; blocked: string | n
   const Icon = tone === "ok" ? VerifiedIcon : tone === "normal" ? UploadIcon : WarningIcon;
 
   return (
-    <footer className={`upload-bar upload-bar--${tone}`}>
+    <footer className={`upload-bar upload-bar--${tone}${flash ? " upload-bar--attention" : ""}`}>
       <div className="upload-bar__info" role="status">
         <span className="upload-bar__icon">
-          <Icon size={20} />
+          <Icon key={tone} size={20} />
         </span>
-        <div className="upload-bar__text">
+        <div className="upload-bar__text" key={title}>
           <strong>{title}</strong>
           <span>{text}</span>
         </div>
       </div>
-      {available && ready === false ? (
+      {blocked && action && !working ? (
+        <button className="upload-bar__button" onClick={action.onClick}>
+          {action.label}
+        </button>
+      ) : available && ready === false ? (
         <button className="upload-bar__button" onClick={() => void prepare()} disabled={working}>
           Descargar herramientas
         </button>

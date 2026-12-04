@@ -19,6 +19,7 @@
   flex-direction: column;
   gap: 20px;
   padding: 24px var(--page-gutter);
+  animation: page-in var(--dur-slow) var(--ease-out) backwards;
 }
 
 /* La ruta, el título y el estado del guardado viven en PageHeader.css. */
@@ -159,6 +160,10 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border-soft);
   border-radius: 10px;
+  /* Al agregar el primero, la caja se tiñe de lima suave en vez de cambiar de golpe. */
+  transition:
+    background-color var(--dur) ease,
+    border-color var(--dur) ease;
 }
 
 .device-setup__kind--added {
@@ -206,19 +211,44 @@
   font-weight: 500;
   line-height: 16px;
   color: var(--color-accent);
+  animation: pop-in var(--dur) var(--ease-spring) backwards;
 }
 
+/* "+ Agregar": con texto, para que se entienda qué hace aunque quede lejos del
+   nombre en columnas anchas. */
 .device-setup__add {
   flex: none;
-  width: 30px;
   height: 30px;
-  display: grid;
-  place-items: center;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 0 9px;
   background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+/* En una caja angosta (ventana de 1024) el texto no cabe junto al nombre del
+   tipo y la cuenta: queda solo el "+" (el nombre accesible sigue diciendo
+   "Agregar …"). */
+.device-setup__columns > .device-setup__card {
+  container-type: inline-size;
+}
+
+@container (max-width: 440px) {
+  .device-setup__add {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .device-setup__add span {
+    display: none;
+  }
 }
 
 .device-setup__add:hover:not(:disabled) {
@@ -246,6 +276,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  animation: appear var(--dur) var(--ease-out) backwards;
+}
+
+/* Aparato que se quita: se encoge y se va. */
+.device-setup__item--leaving {
+  pointer-events: none;
+  animation: leave 200ms var(--ease-in) forwards;
 }
 
 .device-setup .device-setup__item input[type="text"] {
@@ -273,6 +310,7 @@
 }
 
 .device-setup__confirm {
+  animation: pop-in var(--dur) var(--ease-out) backwards;
   flex-basis: 100%;
   display: flex;
   flex-direction: column;

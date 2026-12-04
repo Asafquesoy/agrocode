@@ -1,8 +1,11 @@
 /* Marco de la app: barra lateral oscura a la izquierda y el contenido, que
    hace su propio scroll. La barra de título es la nativa de Windows. */
 .app {
-  height: 100vh;
+  /* Con zoom (pantallas grandes, ver --ui-zoom en base.css) 100vh se
+     multiplicaría por la escala; 100% no. */
+  height: 100%;
   width: 100%;
+  zoom: var(--ui-zoom);
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   overflow: hidden;

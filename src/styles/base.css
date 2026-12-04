@@ -69,6 +69,13 @@
   --page-gutter: 32px;
   --sidebar-width: 232px;
 
+  /* Escala de toda la interfaz. Las medidas van en px pensadas para 1280–1600
+     de ancho; en monitores grandes todo se veía diminuto y con mucho vacío,
+     así que ahí se agranda todo junto (letra, botones, tarjetas, barra). La
+     aplican .app (App.css) y lo que se pinta fuera de ella: el asistente de
+     reglas y su menú (RuleWizard.css). */
+  --ui-zoom: 1;
+
   color-scheme: light;
   color: var(--color-text);
   background-color: var(--color-bg);
@@ -82,6 +89,20 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
+}
+
+/* 1920×1080 se ve como ~1745×980 y 2560×1440 como ~2050×1150. También pide
+   alto, para no agrandar una ventana ancha pero bajita. */
+@media (min-width: 1800px) and (min-height: 950px) {
+  :root {
+    --ui-zoom: 1.1;
+  }
+}
+
+@media (min-width: 2300px) and (min-height: 1250px) {
+  :root {
+    --ui-zoom: 1.25;
+  }
 }
 
 /* Tema oscuro (botón "Apariencia" de la barra lateral; ver useTheme.ts). Figma
@@ -170,7 +191,28 @@ button {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: 0.5rem 0.9rem;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    opacity var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
+}
+
+/* Al apretar, el botón se hunde apenas: se siente que respondió. Las pestañas
+   y las tarjetas que se abren enteras no (se verían temblar). */
+button:active:not(:disabled):not([role="tab"], .output-panel__tabs button, .device-home__open, .home-welcome__mini) {
+  transform: scale(0.97);
+  transition-duration: 60ms;
+}
+
+input[type="text"],
+input[type="number"],
+select {
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
 }
 
 :focus-visible {
@@ -188,6 +230,21 @@ button {
   }
 }
 
+/* --- Movimiento ---
+   Curvas y tiempos comunes para que todo se mueva igual: rápido al empezar y
+   suave al llegar (--ease-out); --ease-spring rebota apenas (perillas, pastillas).
+   Las salidas usan --ease-in y son más cortas que las entradas. Lo que sale con
+   animación espera a que termine con `motion.ts` (salidas: rule-leave, etc.).
+   Con "reducir movimiento" de Windows, todo dura ~0 (regla de arriba). */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --dur-fast: 150ms;
+  --dur: 240ms;
+  --dur-slow: 360ms;
+}
+
 @keyframes appear {
   from {
     opacity: 0;
@@ -197,6 +254,71 @@ button {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+/* Entrada de una pantalla completa (cambiar de sección o de paso). */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Ventanas y avisos que "brotan" de su lugar. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+/* Algo que se quita (una regla, un aparato, un dispositivo): se encoge y se va. */
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+/* Contenido que cambia en su lugar (pestañas, pasos): de lado según el sentido. */
+@keyframes slide-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+
+@keyframes slide-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+
+/* Cambio de tema: claro ↔ oscuro se funden (View Transitions de Chromium). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: ease;
 }
 
 @keyframes blink {

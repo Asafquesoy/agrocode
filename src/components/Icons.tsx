@@ -28,6 +28,8 @@ import {
   Workflow,
   House,
   X,
+  CodeXml,
+  PanelRightClose,
   type LucideIcon,
   type LucideProps,
 } from "lucide-react";
@@ -74,6 +76,8 @@ export const ConnectIcon = withThinStroke(Cable);
 export const RulesIcon = withThinStroke(Workflow);
 export const HomeIcon = withThinStroke(House);
 export const CloseIcon = withThinStroke(X);
+export const CodeIcon = withThinStroke(CodeXml);
+export const HidePanelIcon = withThinStroke(PanelRightClose);
 
 // Sol y luna del selector "Apariencia": dibujo propio del diseño de Figma (no
 // son de lucide). El centro del sol y la luna se rellenan cuando su tema está
@@ -103,6 +107,78 @@ export function MoonIcon({ filled = false }: { filled?: boolean }) {
     </svg>
   );
 }
+
+// Dibujos de las variantes de sensor de suelo y de lluvia (catalog.ts), para
+// que el agricultor reconozca el suyo sin saber el modelo. Dibujo propio con
+// `currentColor`, en el mismo trazo fino que los demás iconos.
+function SensorDrawing({ size, children }: { size: number; children: React.ReactNode }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 40 40"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+// Dos puntas de metal: una plaquita con dos patas que se entierran.
+export function ProbeSensorIcon({ size = 40 }: { size?: number }) {
+  return (
+    <SensorDrawing size={size}>
+      <rect x="9" y="3" width="22" height="10" rx="2" />
+      <path d="M15 6.5v3M20 6.5v3M25 6.5v3" />
+      <path d="M12 13v17l2 5 2-5V13" />
+      <path d="M24 13v17l2 5 2-5V13" />
+    </SensorDrawing>
+  );
+}
+
+// Paleta plana: una sola pieza lisa con la punta en bisel.
+export function PaddleSensorIcon({ size = 40 }: { size?: number }) {
+  return (
+    <SensorDrawing size={size}>
+      <path d="M13 3h14a2 2 0 0 1 2 2v26l-9 6-9-6V5a2 2 0 0 1 2-2z" />
+      <rect x="16" y="7" width="8" height="6" rx="1" />
+      <path d="M15 20h10" />
+    </SensorDrawing>
+  );
+}
+
+// Placa con líneas: muchas pistas de metal entrelazadas, como un peine.
+export function PlateSensorIcon({ size = 40 }: { size?: number }) {
+  return (
+    <SensorDrawing size={size}>
+      <rect x="4" y="6" width="32" height="28" rx="2" />
+      <path d="M9 11v18M9 11h20M9 20h20M9 29h20" />
+      <path d="M31 15.5v9M31 15.5H13M31 24.5H13" />
+    </SensorDrawing>
+  );
+}
+
+export function UnknownSensorIcon({ size = 40 }: { size?: number }) {
+  return (
+    <SensorDrawing size={size}>
+      <circle cx="20" cy="20" r="15" />
+      <path d="M15.5 15.5a4.5 4.5 0 1 1 6.3 4.1c-1.1.5-1.8 1.4-1.8 2.6V24" />
+      <path d="M20 29h.01" strokeWidth="2.4" />
+    </SensorDrawing>
+  );
+}
+
+export const SENSOR_VARIANT_ICONS: Record<string, (props: { size?: number }) => React.ReactElement> = {
+  PUNTAS: ProbeSensorIcon,
+  PALETA: PaddleSensorIcon,
+  PLACA: PlateSensorIcon,
+  NO_SE: UnknownSensorIcon,
+};
 
 // Iconos por *tipo* de aparato (catalog.ts), no por id: los aparatos los
 // registra el agricultor con nombre libre. Los mismos del diseño del formulario

@@ -1,0 +1,183 @@
+/* "¿Cuál se parece a tu sensor?" debajo del nombre de un sensor de suelo o de
+   lluvia (DeviceSetup). Ocupa todo el renglón del aparato; las opciones van en
+   4 columnas si caben y si no en 2 × 2 (en la ventana de 1024 px). */
+.variant-picker {
+  container-type: inline-size; /* para acomodar las opciones según su ancho */
+  flex-basis: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  transition:
+    background-color var(--dur) ease,
+    border-color var(--dur) ease;
+  animation: appear var(--dur) var(--ease-out) backwards;
+}
+
+/* Sin respuesta todavía: se marca para que no pase desapercibida. */
+.variant-picker--missing {
+  border-color: var(--color-warning);
+  background: var(--color-warning-bg);
+}
+
+.variant-picker legend {
+  float: left; /* deja la leyenda dentro de la caja en vez de sobre el borde */
+  width: 100%;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-heading);
+}
+
+.variant-picker__why {
+  margin: -4px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+/* 4 opciones en fila o 2 × 2, nunca 3 + 1. */
+.variant-picker__options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@container (max-width: 420px) {
+  .variant-picker__options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.variant-picker__option {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px 8px;
+  background: var(--color-surface);
+  color: var(--color-accent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+  cursor: pointer;
+}
+
+.variant-picker__option span {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+  color: var(--color-heading);
+}
+
+.variant-picker__option:hover {
+  border-color: var(--color-accent);
+}
+
+.variant-picker__option svg {
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.variant-picker__option:hover svg {
+  transform: translateY(-2px);
+}
+
+/* Al elegir, el dibujo da un pequeño salto. */
+.variant-picker__option[aria-pressed="true"] svg {
+  animation: pill-pick var(--dur-slow) var(--ease-spring);
+}
+
+@keyframes pill-pick {
+  from {
+    transform: scale(0.85);
+  }
+}
+
+.variant-picker__option[aria-pressed="true"] {
+  background: var(--color-accent-bg);
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.variant-picker__option:focus-visible,
+.variant-picker__change:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* --- Ya elegido: dibujo pequeño, nombre y "Cambiar" --- */
+.variant-picker--chosen {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 6px;
+}
+
+.variant-picker__thumb {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
+}
+
+.variant-picker__chosen-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.variant-picker__chosen-label {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--color-text-muted);
+}
+
+.variant-picker__chosen-text strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-heading);
+}
+
+.variant-picker__change {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.variant-picker__change:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.variant-picker__note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-warning);
+}

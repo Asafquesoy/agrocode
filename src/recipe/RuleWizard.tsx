@@ -28,7 +28,6 @@ import {
   PlugIcon,
   PlusIcon,
   SENSOR_KIND_ICONS,
-  VerifiedIcon,
   WarningIcon,
 } from "../components/Icons";
 import "./RuleWizard.css";
@@ -261,7 +260,10 @@ function ChipSelect<T extends string>({
     const fitsBelow = below + menu.height <= window.innerHeight - 8;
     const top = fitsBelow || chip.top - gap - menu.height < 8 ? below : chip.top - gap - menu.height;
     const left = Math.min(chip.left, window.innerWidth - Math.max(menu.width, chip.width) - 8);
-    setPosition({ top, left: Math.max(8, left), minWidth: chip.width });
+    // La lista lleva la escala de la app (--ui-zoom): sus top/left/ancho se
+    // multiplican por ella, así que se pasan sin escalar.
+    const zoom = (menuRef.current as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+    setPosition({ top: top / zoom, left: Math.max(8, left) / zoom, minWidth: chip.width / zoom });
   }, [open]);
 
   // El foco pasa a la lista ya colocada (oculta no lo acepta) para usarla con el teclado.
@@ -431,6 +433,10 @@ function ConditionSelector({
   const rain = isRain(condition, registry);
   const min = selectedSensor.min;
   const max = selectedSensor.max;
+  // Casi siempre se compara con un número: las demás formas (algunas son
+  // equivocaciones a propósito, ver COMPARISON_MODES) quedan detrás de un
+  // enlace para que el agricultor no las elija sin querer.
+  const [moreModes, setMoreModes] = useState(condition.mode !== "INTEGER");
 
   return (
     <div className="wizard__condition">
@@ -493,7 +499,7 @@ function ConditionSelector({
             ))}
           </div>
         </div>
-      ) : (
+      ) : moreModes ? (
         <div className="wizard__field">
           <span className="wizard__field-label">Comparar con</span>
           <div className="wizard__segmented" role="group" aria-label="Comparar con">
@@ -509,7 +515,7 @@ function ConditionSelector({
             ))}
           </div>
         </div>
-      )}
+      ) : null}
 
       {condition.mode === "INTEGER" && !rain && (
         <div className="wizard__value-row">
@@ -525,6 +531,12 @@ function ConditionSelector({
             {selectedSensor.unit}
           </span>
         </div>
+      )}
+
+      {!rain && !moreModes && (
+        <button className="wizard__link wizard__link--muted" onClick={() => setMoreModes(true)}>
+          Comparar con otra cosa…
+        </button>
       )}
 
       {condition.mode === "DECIMAL" && (
@@ -642,20 +654,33 @@ function ChoiceCard({
 export function RuleWizard({
   registry,
   initialRule,
+  closing = false,
   onComplete,
   onCancel,
 }: {
   registry: DeviceRegistry;
   initialRule?: Rule;
+  // La ventana se está cerrando (se desvanece): ya no responde a clics.
+  closing?: boolean;
   onComplete: (rule: Rule) => void;
   onCancel: () => void;
 }) {
-  const [step, setStep] = useState<Step>("WHEN");
+  const [step, setStepState] = useState<Step>("WHEN");
+  // Hacia dónde se movió el asistente: el contenido entra por la derecha al
+  // avanzar y por la izquierda al regresar.
+  const [direction, setDirection] = useState<"next" | "back">("next");
+  const setStep = (target: Step, dir: "next" | "back" = "next") => {
+    setDirection(dir);
+    setStepState(target);
+  };
   const [state, setState] = useState<WizardState>(
     () => (initialRule && wizardStateFromRule(initialRule, registry)) || initialState(registry)
   );
   // Con dos condiciones, solo una se ve desplegada; la otra queda en una línea.
   const [expanded, setExpanded] = useState<1 | 2>(1);
+  // Los sensores como destino de "Encender/Apagar" (error a propósito) se ven solo a pedido.
+  const [showSensorTargets, setShowSensorTargets] = useState(false);
+  const targetIsSensor = registry.sensors.some((s) => s.id === state.targetActuator);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   // Es una ventana sobre "Mi dispositivo": toma el foco al abrirse y Esc la cierra (igual que "Cancelar").
@@ -698,13 +723,7 @@ export function RuleWizard({
       declarations: usedDeclarations([candidateRule], registry),
       rules: [candidateRule],
     };
-    const results = checkProgram(candidateProgram, registry);
-    const ruleResult = results.find((r) => r.ruleId === candidateRule.id);
-    return {
-      errors: blockingErrors(results),
-      appliedRules: ruleResult?.appliedRules ?? [],
-      inferredType: ruleResult?.inferredType,
-    };
+    return { errors: blockingErrors(checkProgram(candidateProgram, registry)) };
   }, [candidateRule, registry]);
   const hasErrors = review.errors.length > 0;
 
@@ -732,7 +751,7 @@ export function RuleWizard({
       : `Paso ${currentIndex + 1} de ${visibleSteps.length} · ${visibleSteps[currentIndex]?.label ?? ""}`;
 
   return createPortal(
-    <div className="wizard-overlay">
+    <div className={`wizard-overlay${closing ? " wizard-overlay--closing" : ""}`}>
       <div className="wizard" role="dialog" aria-modal="true" aria-labelledby="wizard-title" ref={dialogRef} tabIndex={-1}>
         <div className="wizard__head">
           <div className="wizard__titles">
@@ -762,7 +781,7 @@ export function RuleWizard({
           })}
         </ol>
 
-        <div className="wizard__body">
+        <div className={`wizard__body wizard__body--${direction}`} key={step}>
           {step === "WHEN" && <p className="wizard__intro">Elige qué debe medir el sensor para que la regla se active.</p>}
           {step === "DURATION" && <p className="wizard__intro">¿Cuánto tiempo debe esperar el sistema?</p>}
 
@@ -877,20 +896,29 @@ export function RuleWizard({
                       />
                     ))}
                   </div>
-                  {/* Un sensor solo mide: elegirlo aquí es un error a propósito (I4/T8). */}
-                  <p className="wizard__sublabel">Sensores (miden, no son equipos)</p>
-                  <div className="wizard__choices wizard__choices--equipment">
-                    {registry.sensors.map((sensor) => (
-                      <ChoiceCard
-                        key={sensor.id}
-                        selected={sensor.id === state.targetActuator}
-                        icon={SENSOR_KIND_ICONS[sensor.kind] ?? CropIcon}
-                        title={sensor.label}
-                        text={sensor.id === state.targetActuator ? "Sensor seleccionado" : "Haz clic para elegirlo"}
-                        onClick={() => setState((s) => ({ ...s, targetActuator: sensor.id }))}
-                      />
-                    ))}
-                  </div>
+                  {/* Un sensor solo mide: elegirlo aquí es un error a propósito (I4/T8).
+                      Queda detrás de un enlace para que no se elija sin querer. */}
+                  {showSensorTargets || targetIsSensor ? (
+                    <>
+                      <p className="wizard__sublabel">Sensores (miden, no son equipos)</p>
+                      <div className="wizard__choices wizard__choices--equipment">
+                        {registry.sensors.map((sensor) => (
+                          <ChoiceCard
+                            key={sensor.id}
+                            selected={sensor.id === state.targetActuator}
+                            icon={SENSOR_KIND_ICONS[sensor.kind] ?? CropIcon}
+                            title={sensor.label}
+                            text={sensor.id === state.targetActuator ? "Sensor seleccionado" : "Haz clic para elegirlo"}
+                            onClick={() => setState((s) => ({ ...s, targetActuator: sensor.id }))}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <button className="wizard__link wizard__link--muted" onClick={() => setShowSensorTargets(true)}>
+                      Ver también mis sensores…
+                    </button>
+                  )}
                 </>
               )}
             </>
@@ -931,38 +959,21 @@ export function RuleWizard({
                 </span>
               </p>
 
-              {hasErrors ? (
+              {hasErrors && (
                 <div className="wizard__review wizard__review--error" role="alert">
                   <WarningIcon size={18} className="wizard__review-icon" />
                   <div className="wizard__review-text">
                   <p className="wizard__review-title">
-                    El analizador semántico encontró {review.errors.length === 1 ? "un error" : `${review.errors.length} errores`}
+                    {review.errors.length === 1 ? "Esta regla tiene un problema" : `Esta regla tiene ${review.errors.length} problemas`}
                   </p>
                   <ul>
                     {review.errors.map((err, i) => (
-                      <li key={i}>
-                        {err.message}{" "}
-                        <span className="wizard__review-detail">
-                          [{err.category}] · regla {err.rule}
-                        </span>
-                      </li>
+                      <li key={i}>{err.message}</li>
                     ))}
                   </ul>
                   <p className="wizard__review-detail">
-                    Vuelve atrás para corregirla, o guárdala así y verás el error en la pestaña «Análisis».
+                    Vuelve atrás para corregirla. Si la guardas así, no se podrá subir el programa a la placa hasta que la arregles.
                   </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="wizard__review">
-                  <VerifiedIcon size={18} className="wizard__review-icon" />
-                  <div className="wizard__review-text">
-                    <p className="wizard__review-title">Revisada por el analizador semántico: la regla tiene sentido.</p>
-                    {review.inferredType && (
-                      <p className="wizard__review-detail">
-                        Resultado: {review.inferredType} · reglas aplicadas: {review.appliedRules.join(", ")}
-                      </p>
-                    )}
                   </div>
                 </div>
               )}
@@ -976,7 +987,7 @@ export function RuleWizard({
           </button>
           <div className="wizard__footer-actions">
             {back && (
-              <button className="wizard__back" onClick={() => setStep(back)}>
+              <button className="wizard__back" onClick={() => setStep(back, "back")}>
                 Atrás
               </button>
             )}

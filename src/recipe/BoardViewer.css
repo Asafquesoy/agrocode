@@ -1,0 +1,122 @@
+/* Visor 3D de la placa: ocupa todo el alto de su columna; los botones de
+   cámara flotan arriba y la ayuda abajo. */
+.board-viewer {
+  margin: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+
+.board-viewer__stage,
+.board-viewer__flat {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 35%, var(--cg-stage-a), var(--cg-stage-b));
+}
+
+.board-viewer__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.board-viewer__bar {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.board-viewer__bar button {
+  pointer-events: auto;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 99px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.board-viewer__bar button:hover {
+  border-color: var(--color-accent-border);
+  color: var(--color-accent);
+}
+
+.board-viewer__bar button[aria-pressed="true"] {
+  background: var(--color-accent-bg);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.board-viewer__hint {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.board-viewer__tip {
+  position: absolute;
+  z-index: 2;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--color-heading);
+  color: var(--color-bg);
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 14px));
+}
+
+.board-viewer__flat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.board-viewer__flat img {
+  min-height: 0;
+  max-width: 100%;
+  flex: 1;
+  object-fit: contain;
+}
+
+.board-viewer__flat p,
+.board-viewer__caption {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.board-viewer__caption {
+  padding: 0 4px 2px;
+}

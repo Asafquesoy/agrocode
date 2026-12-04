@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Program, Rule } from "../compiler/ast";
 import { isBlocking } from "../compiler/errors";
 import { blockingErrors, checkProgram, type RuleCheckResult } from "../compiler/typeChecker";
@@ -8,10 +8,11 @@ import { generateCpp } from "../compiler/cppGenerator";
 import { cell, generateIntermediateCode, type IRProgram } from "../compiler/intermediateCode";
 import type { DeviceRegistry } from "../compiler/device";
 import { inferSensorTypes } from "../compiler/inferTypes";
-import { CopyIcon, SaveIcon, VerifiedIcon, WarningIcon } from "./Icons";
+import { CopyIcon, HidePanelIcon, SaveIcon, VerifiedIcon, WarningIcon } from "./Icons";
 import { CppLine, LanguageLine } from "./CodeHighlight";
 import { copySketch, saveSketch } from "./exportSketch";
 import { CompilePanel } from "./CompilePanel";
+import { useInsideView } from "./useInsideView";
 import "./OutputPanel.css";
 
 type Tab = "language" | "types" | "ir" | "cpp" | "write";
@@ -242,16 +243,61 @@ function QuadrupleTable({ ir }: { ir: IRProgram }) {
   );
 }
 
-const TABS: { id: Tab; label: string }[] = [
+// `short`: el nombre que se usa cuando el panel es angosto (ver OutputPanel.css).
+const TABS: { id: Tab; label: string; short?: string }[] = [
   { id: "language", label: "Lenguaje" },
   { id: "types", label: "Análisis" },
   { id: "ir", label: "Código intermedio" },
-  { id: "cpp", label: "C++ (ESP32)" },
+  { id: "cpp", label: "C++ (ESP32)", short: "C++" },
   { id: "write", label: "Escribir" },
 ];
 
-export function OutputPanel({ program, registry }: { program: Program | null; registry: DeviceRegistry }) {
-  const [tab, setTab] = useState<Tab>("language");
+// `cppBlocked`: el programa está bien pero todavía no se puede compilar (falta
+// "Cómo conectar"); la pestaña C++ lo dice y lleva a resolverlo. El lenguaje,
+// el análisis y el código intermedio se siguen viendo.
+export function OutputPanel({
+  program,
+  registry,
+  cppBlocked = null,
+  onHide,
+}: {
+  program: Program | null;
+  registry: DeviceRegistry;
+  cppBlocked?: { text: string; action: { label: string; onClick: () => void } } | null;
+  // Con `onHide`, la fila de pestañas trae un botón para plegar el panel.
+  onHide?: () => void;
+}) {
+  const [chosenTab, setTab] = useState<Tab>("language");
+  // Sin "Ver cómo funciona por dentro" solo queda la pestaña C++.
+  const [inside] = useInsideView();
+  const tabs = inside ? TABS : TABS.filter((t) => t.id === "cpp");
+  const tab: Tab = inside ? chosenTab : "cpp";
+  // Hacia dónde se movió la pestaña (el contenido entra de ese lado).
+  const [tabDirection, setTabDirection] = useState<"next" | "back">("next");
+  function chooseTab(next: Tab) {
+    const order = (t: Tab) => TABS.findIndex((x) => x.id === t);
+    setTabDirection(order(next) < order(tab) ? "back" : "next");
+    setTab(next);
+  }
+
+  // Raya lima bajo la pestaña elegida: se desliza de una a otra. Se mide la
+  // pestaña (en px de la app, sin la escala) y se vuelve a medir si el panel
+  // cambia de ancho (las pestañas se compactan por container query).
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [indicator, setIndicator] = useState<{ left: number; width: number; animate: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const row = tabsRef.current;
+    if (!row) return;
+    const measure = () => {
+      const active = row.querySelector<HTMLElement>("button.active");
+      if (!active) return setIndicator(null);
+      setIndicator((prev) => ({ left: active.offsetLeft, width: active.offsetWidth, animate: prev !== null }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [tab, inside, program]);
   const [exportNotice, setExportNotice] = useState<{ text: string; error: boolean } | null>(null);
 
   // Aviso breve que se borra solo a los ~2 s.
@@ -319,26 +365,45 @@ export function OutputPanel({ program, registry }: { program: Program | null; re
 
   return (
     <div className="output-panel">
-      <div className="output-panel__tabs">
-        {TABS.map((t) => (
+      <div className="output-panel__tabs" ref={tabsRef}>
+        {indicator && (
+          <span
+            className={`output-panel__indicator${indicator.animate ? " output-panel__indicator--animate" : ""}`}
+            style={{ width: indicator.width, transform: `translateX(${indicator.left}px)` }}
+            aria-hidden="true"
+          />
+        )}
+        {tabs.map((t) => (
           <button
             key={t.id}
             className={tab === t.id ? "active" : ""}
-            onClick={() => setTab(t.id)}
+            onClick={() => chooseTab(t.id)}
             disabled={!program && t.id !== "write"}
           >
-            {t.label}
+            {t.short && inside ? (
+              <>
+                <span className="output-panel__tab-long">{t.label}</span>
+                <span className="output-panel__tab-short">{t.short}</span>
+              </>
+            ) : (
+              t.label
+            )}
             {t.id === "types" && program && (
               <span className={`output-panel__badge${hasErrors ? " output-panel__badge--error" : ""}`}>{errorCount}</span>
             )}
           </button>
         ))}
+        {onHide && (
+          <button className="output-panel__hide" onClick={onHide} title="Ocultar el código" aria-label="Ocultar el código">
+            <HidePanelIcon size={18} />
+          </button>
+        )}
       </div>
 
-      <div className="output-panel__content">
+      <div className={`output-panel__content output-panel__content--${tabDirection}`} key={tab}>
         {!program && tab !== "write" && (
           <p className="output-panel__empty">
-            Todavía no hay reglas. Crea una regla o prueba la pestaña «Escribir».
+            Todavía no hay reglas. Cuando agregues una, aquí verás el programa que se arma con ella.
           </p>
         )}
 
@@ -378,8 +443,19 @@ export function OutputPanel({ program, registry }: { program: Program | null; re
         {program && tab === "cpp" &&
           (hasErrors ? (
             <p className="output-panel__blocked">
-              <WarningIcon size={16} /> Corrige los errores de tipos antes de generar el código para el ESP32.
+              <WarningIcon size={16} /> Hay una regla con problemas: corrígela antes de generar el código para el ESP32.
             </p>
+          ) : cppBlocked ? (
+            <div className="output-panel__blocked output-panel__blocked--connect" role="status">
+              <WarningIcon size={16} />
+              <div>
+                <strong>Todavía no se puede compilar</strong>
+                <span>{cppBlocked.text}</span>
+                <button className="output-panel__primary" onClick={cppBlocked.action.onClick}>
+                  {cppBlocked.action.label}
+                </button>
+              </div>
+            </div>
           ) : (
             <>
               <div className="output-panel__actions">
@@ -412,7 +488,7 @@ export function OutputPanel({ program, registry }: { program: Program | null; re
           <span className="output-panel__footer-status">
             {hasErrors ? `${errorCount} error${errorCount === 1 ? "" : "es"}` : "Sin errores"}
           </span>
-          {appliedRules.length > 0 && (
+          {inside && appliedRules.length > 0 && (
             <>
               <span aria-hidden="true">·</span>
               <span>

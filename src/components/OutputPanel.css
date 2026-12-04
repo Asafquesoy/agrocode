@@ -15,6 +15,7 @@
 
 /* Pestañas alineadas a la izquierda; la activa, subrayada en lima. */
 .output-panel__tabs {
+  position: relative;
   flex: none;
   display: flex;
   padding: 0 8px;
@@ -49,6 +50,42 @@
   color: var(--color-heading);
 }
 
+/* Botón para plegar el panel (pantalla de reglas): al final de las pestañas. */
+.output-panel__tabs .output-panel__hide {
+  margin-left: auto;
+  width: 40px;
+  padding: 0;
+}
+
+.output-panel__tab-short {
+  display: none;
+}
+
+/* Panel angosto (a un lado de las reglas): pestañas más compactas para que
+   quepan las cinco sin scroll oculto. */
+.output-panel {
+  container-type: inline-size;
+}
+
+@container (max-width: 620px) {
+  .output-panel__tabs {
+    padding: 0 4px;
+  }
+
+  .output-panel__tabs button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+
+  .output-panel__tab-long {
+    display: none;
+  }
+
+  .output-panel__tab-short {
+    display: inline;
+  }
+}
+
 .output-panel__tabs button:disabled {
   cursor: default;
   opacity: 0.6;
@@ -58,14 +95,31 @@
   color: var(--color-heading);
 }
 
-.output-panel__tabs button.active::after {
-  content: "";
+/* Raya lima de la pestaña elegida: una sola que se desliza (OutputPanel la mide). */
+.output-panel__indicator {
   position: absolute;
   left: 0;
-  right: 0;
   bottom: 0;
+  z-index: 1;
   height: 2px;
+  border-radius: 2px 2px 0 0;
   background: var(--lime);
+  pointer-events: none;
+}
+
+.output-panel__indicator--animate {
+  transition:
+    transform var(--dur-slow) var(--ease-out),
+    width var(--dur-slow) var(--ease-out);
+}
+
+/* El contenido de la pestaña entra del lado hacia donde se movió. */
+.output-panel__content--next {
+  animation: slide-in-next var(--dur) var(--ease-out) backwards;
+}
+
+.output-panel__content--back {
+  animation: slide-in-back var(--dur) var(--ease-out) backwards;
 }
 
 /* Contador de errores de "Análisis": gris sin errores, rojo sólido con ellos. */
@@ -311,6 +365,38 @@
   flex: none;
 }
 
+/* Falta "Cómo conectar": aviso (no error) con el botón que lleva ahí. */
+.output-panel__blocked--connect {
+  align-items: flex-start;
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border-color: transparent;
+}
+
+.output-panel__blocked--connect svg {
+  margin-top: 2px;
+}
+
+.output-panel__blocked--connect > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.output-panel__blocked--connect strong {
+  color: var(--color-heading);
+  font-weight: 600;
+}
+
+.output-panel__blocked--connect span {
+  color: var(--color-text);
+}
+
+.output-panel__blocked--connect button {
+  margin-top: 6px;
+}
+
 /* --- Código intermedio (Figma N10): tabla de cuádruplos. Los nombres largos
    no se cortan: si no caben, la tabla se desplaza a lo ancho. --- */
 .output-panel__ir-scroll {
@@ -417,6 +503,7 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--color-accent);
+  animation: appear var(--dur) var(--ease-out) backwards;
 }
 
 .output-panel__notice--error {

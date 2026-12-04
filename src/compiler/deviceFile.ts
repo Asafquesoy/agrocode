@@ -3,19 +3,27 @@
 // archivos y se puede probar con node. Un archivo puede venir dañado o de una
 // versión distinta, así que al leerlo se sanea todo en vez de confiar en él.
 import type { Expr, Rule, Statement } from "./ast.ts";
-import { findActuatorKind, findSensorKind } from "./catalog.ts";
+import { findActuatorKind, findSensorKind, findSensorVariant, kindHasVariants } from "./catalog.ts";
 import {
   emptyDevice,
   toIdentifier,
   type Device,
   type RegisteredActuator,
   type RegisteredSensor,
+  type Wiring,
 } from "./device.ts";
 import { resolvePinConflicts } from "./pins.ts";
 
 // Subir al cambiar el formato; un archivo con versión mayor se rechaza en vez
 // de interpretarlo mal.
-export const DEVICE_FILE_VERSION = 1;
+//   1: formato inicial.
+//   2: los sensores de suelo y de lluvia guardan qué sensor tiene el agricultor
+//      (`variant`). Los de la versión 1 se leen sin variante y la app se lo
+//      vuelve a preguntar.
+//   3: "Cómo conectar" (`wiring`): la placa, si se conecta con la guía o ya
+//      estaba armada, qué pasos están listos y el bus I2C. Los de antes se
+//      leen sin `wiring`: hay que pasar por "Cómo conectar" antes de subir.
+export const DEVICE_FILE_VERSION = 3;
 
 export interface StoredDevice {
   version: number;
@@ -132,6 +140,23 @@ function actuatorsUsed(expr: Expr, into: Set<string>) {
   if (expr.right.kind === "ActuatorRef") into.add(expr.right.actuator);
 }
 
+// Los pasos que ya no existen y los pines repetidos o inválidos los limpia
+// después resolvePinConflicts (un paso cuyo pin se movió deja de estar listo).
+function parseWiring(raw: unknown): Wiring | null {
+  if (!isObject(raw)) return null;
+  if (raw.board !== 30 && raw.board !== 38) return null;
+  const mode = raw.mode === "WIRED" ? "WIRED" : "GUIDE";
+  const confirmed = Array.isArray(raw.confirmed)
+    ? [...new Set(raw.confirmed.filter((id): id is string => typeof id === "string"))]
+    : [];
+  const wiring: Wiring = { board: raw.board, mode, confirmed };
+  const i2c = raw.i2c;
+  if (isObject(i2c) && Number.isInteger(i2c.sda) && Number.isInteger(i2c.scl)) {
+    wiring.i2c = { sda: i2c.sda as number, scl: i2c.scl as number };
+  }
+  return wiring;
+}
+
 // Lanza Error con un mensaje que se le puede mostrar al agricultor.
 export function parseStoredDevice(text: string, fileId: string): StoredDevice {
   let raw: unknown;
@@ -157,7 +182,12 @@ export function parseStoredDevice(text: string, fileId: string): StoredDevice {
     const given = str(item.id);
     const id = given && VALID_IDENTIFIER.test(given) && !taken.includes(given) ? given : toIdentifier(name, taken);
     taken.push(id);
-    sensors.push({ id, name, kind: item.kind as RegisteredSensor["kind"], pin: typeof item.pin === "number" ? item.pin : -1 });
+    const sensor: RegisteredSensor = { id, name, kind: item.kind as RegisteredSensor["kind"], pin: typeof item.pin === "number" ? item.pin : -1 };
+    const variant = str(item.variant);
+    if (kindHasVariants(item.kind) && variant !== null && findSensorVariant(variant)) {
+      sensor.variant = variant as RegisteredSensor["variant"];
+    }
+    sensors.push(sensor);
   }
 
   const actuators: RegisteredActuator[] = [];
@@ -195,12 +225,14 @@ export function parseStoredDevice(text: string, fileId: string): StoredDevice {
     rules.push({ ...rule, id });
   }
 
+  const wiring = parseWiring(d.wiring);
   const device = resolvePinConflicts({
     name: str(d.name) ?? "Mi dispositivo",
     crop: str(d.crop) ?? "",
     sensors,
     actuators,
     rules,
+    ...(wiring ? { wiring } : {}),
   });
 
   return {

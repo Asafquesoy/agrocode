@@ -1,51 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { newStoredDevice, type StoredDevice } from "../compiler/deviceFile";
 import { deleteDevice, listDevices, saveDevice, type StoredEntry } from "../storage/deviceStore";
-import { ArrowIcon, CropIcon, FlowIcon, PlusIcon, RemoveIcon, RulesIcon, WarningIcon } from "../components/Icons";
+import { CropIcon, PlusIcon, RemoveIcon, WarningIcon } from "../components/Icons";
 import { Sidebar, type Section } from "../components/Sidebar";
 import { RecipeEditor } from "./RecipeEditor";
-// Foto de Marc Pell en Unsplash (licencia Unsplash: uso libre, sin atribución obligatoria).
-import fieldPhoto from "../assets/inicio-campo.jpg";
+import { HomeWelcome } from "./HomeWelcome";
+import { deviceProgress, progressLabel } from "./progress";
+import { count, timeAgo } from "./format";
+import { useExit, useFlip } from "../components/motion";
 import "./DeviceHome.css";
-
-const STEPS = [
-  {
-    Icon: CropIcon,
-    title: "Cuéntanos qué cultivas",
-    text: "Indica el cultivo o proceso agrícola que quieres controlar. Será el punto de partida de tu dispositivo.",
-    example: "Por ejemplo: un cultivo de tomates",
-  },
-  {
-    Icon: FlowIcon,
-    title: "Agrega tus sensores y equipos",
-    text: "Elige sensores para medir las condiciones del entorno y equipos que puedas activar o desactivar.",
-    example: "Por ejemplo: humedad y riego",
-  },
-  {
-    Icon: RulesIcon,
-    title: "Arma tus reglas",
-    text: "Define condiciones para automatizar acciones: cuándo regar, encender un equipo o emitir una alerta.",
-    example: "Si baja la humedad, activa el riego",
-  },
-];
-
-// "1 equipo", "2 equipos": la cantidad con la palabra en singular o plural.
-function count(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
-function timeAgo(iso: string): string {
-  const then = new Date(iso).getTime();
-  if (!Number.isFinite(then) || then <= 0) return "";
-  const minutes = Math.round((Date.now() - then) / 60000);
-  if (minutes < 1) return "Editado hace un momento";
-  if (minutes < 60) return `Editado hace ${count(minutes, "minuto", "minutos")}`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `Editado hace ${count(hours, "hora", "horas")}`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `Editado hace ${count(days, "día", "días")}`;
-  return `Editado el ${new Date(then).toLocaleDateString("es-MX")}`;
-}
 
 // Qué se pierde al borrar un dispositivo, dicho en la confirmación.
 function deleteMessage(name: string, rules: number): string {
@@ -79,6 +42,9 @@ export function DeviceHome() {
   const flushEditor = useRef<(() => Promise<void>) | null>(null);
   // Lugar de la barra lateral donde el editor pinta "Dispositivo abierto".
   const [deviceSlot, setDeviceSlot] = useState<HTMLDivElement | null>(null);
+  const [leavingCards, exitCard] = useExit<string>(220);
+  const listRef = useRef<HTMLUListElement>(null);
+  useFlip(listRef, (entries ?? []).map((e) => (e.ok ? e.stored.id : e.id)).join("|"));
 
   const reload = useCallback(async () => {
     try {
@@ -115,15 +81,18 @@ export function DeviceHome() {
     setOpen(stored);
   }
 
-  async function confirmDelete(id: string) {
-    try {
-      await deleteDevice(id);
-      setNotice(null);
-    } catch (e) {
-      setNotice(`No se pudo eliminar: ${(e as Error).message ?? e}`);
-    }
-    setPendingDelete(null);
-    await reload();
+  // La tarjeta se encoge y se va; las demás se deslizan a su lugar.
+  function confirmDelete(id: string) {
+    exitCard(id, async () => {
+      try {
+        await deleteDevice(id);
+        setNotice(null);
+      } catch (e) {
+        setNotice(`No se pudo eliminar: ${(e as Error).message ?? e}`);
+      }
+      setPendingDelete(null);
+      await reload();
+    });
   }
 
   function backToList() {
@@ -143,13 +112,53 @@ export function DeviceHome() {
   }
 
   const showWelcome = entries !== null && !loadError && section === "home";
-  const total = entries?.length ?? 0;
   const activeSection: Section | null = open ? null : section;
+
+  // Un archivo dañado sale como tarjeta aparte, sin tumbar la lista.
+  function brokenCard(id: string, error: string) {
+    return (
+      <li
+        key={id}
+        data-flip={id}
+        className={`device-home__card device-home__card--broken${leavingCards.has(id) ? " device-home__card--leaving" : ""}`}
+      >
+        <div className="device-home__open">
+          <span className="device-home__badge">
+            <WarningIcon size={20} />
+          </span>
+          <span className="device-home__texts">
+            <span className="device-home__name">No se pudo abrir un dispositivo</span>
+            <span className="device-home__error">{error}</span>
+          </span>
+        </div>
+        <button
+          className="device-home__remove"
+          aria-label="Eliminar este archivo"
+          title="Eliminar este archivo"
+          onClick={() => setPendingDelete(id)}
+        >
+          <RemoveIcon size={16} />
+        </button>
+        {pendingDelete === id && (
+          <div className="device-home__confirm" role="alert">
+            <p>Se eliminará este archivo dañado. No se puede deshacer.</p>
+            <div className="device-home__confirm-actions">
+              <button className="device-home__confirm-delete" onClick={() => void confirmDelete(id)}>
+                Eliminar
+              </button>
+              <button onClick={() => setPendingDelete(null)}>Cancelar</button>
+            </div>
+          </div>
+        )}
+      </li>
+    );
+  }
 
   // Inicio (bienvenida) o la lista de dispositivos guardados.
   function renderHome() {
     return (
-      <div className="device-home">
+      // La `key` hace que Inicio y la lista entren con su animación al alternarse.
+      <div className="device-home" key={showWelcome ? "inicio" : "lista"}>
         {!showWelcome && (
           <div className="device-home__top">
             <div className="device-home__heading">
@@ -177,72 +186,28 @@ export function DeviceHome() {
 
         {entries === null && <p className="device-home__empty">Cargando…</p>}
 
-        {showWelcome && (
-          <>
-            <section className="device-home__hero" aria-labelledby="device-home-welcome">
-              <div className="device-home__hero-text">
-                <p className="device-home__eyebrow">Tu campo, más conectado</p>
-                {total === 0 ? (
-                  <>
-                    <h2 id="device-home-welcome">Aún no tienes dispositivos</h2>
-                    <p className="device-home__lead">
-                      Crea tu primer dispositivo para registrar tu cultivo, conectar sensores y equipos, y empezar a cuidar
-                      de tu campo desde un solo lugar.
-                    </p>
-                    <button className="device-home__new" onClick={() => void createDevice()}>
-                      <PlusIcon size={16} /> Crear mi primer dispositivo
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <h2 id="device-home-welcome">Qué gusto verte de nuevo</h2>
-                    <p className="device-home__lead">
-                      Tienes {count(total, "dispositivo guardado", "dispositivos guardados")}. Entra para revisar
-                      tu cultivo, tus sensores y tus reglas, o crea uno nuevo.
-                    </p>
-                    <div className="device-home__actions">
-                      <button className="device-home__new" onClick={() => setSection("devices")}>
-                        Ver mis dispositivos <ArrowIcon size={16} />
-                      </button>
-                      <button className="device-home__secondary" onClick={() => void createDevice()}>
-                        <PlusIcon size={16} /> Nuevo dispositivo
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-              <img className="device-home__photo" src={fieldPhoto} alt="" />
-            </section>
-
-            <section className="device-home__guide" aria-labelledby="device-home-steps">
-              <div className="device-home__guide-head">
-                <h2 id="device-home-steps">De tu cultivo a la automatización</h2>
-                <p>Tres pasos para empezar, a tu ritmo.</p>
-              </div>
-              <ol className="device-home__steps">
-                {STEPS.map(({ Icon, title, text, example }, i) => (
-                  <li key={title}>
-                    <div className="device-home__step-top">
-                      <span className="device-home__step-icon">
-                        <Icon size={18} />
-                      </span>
-                      <span className="device-home__step-number">Paso {i + 1}</span>
-                    </div>
-                    <h3>{title}</h3>
-                    <p>{text}</p>
-                    <p className="device-home__step-example">{example}</p>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          </>
+        {showWelcome && entries && (
+          <HomeWelcome
+            entries={entries}
+            onOpen={setOpen}
+            onCreate={() => void createDevice()}
+            onShowAll={() => setSection("devices")}
+          />
         )}
 
         {!showWelcome && entries && (
-          <ul className="device-home__list">
-            {entries.map((entry) =>
-              entry.ok ? (
-                <li key={entry.stored.id} className="device-home__card">
+          <ul className="device-home__list" ref={listRef}>
+            {entries.map((entry, index) => {
+              if (!entry.ok) return brokenCard(entry.id, entry.error);
+              const progress = deviceProgress(entry.stored.device);
+              const steps = [progress.setup, progress.connect, progress.rules, progress.ready];
+              return (
+                <li
+                  key={entry.stored.id}
+                  data-flip={entry.stored.id}
+                  className={`device-home__card${leavingCards.has(entry.stored.id) ? " device-home__card--leaving" : ""}`}
+                  style={{ "--i": index } as React.CSSProperties}
+                >
                   <button className="device-home__open" onClick={() => setOpen(entry.stored)}>
                     <span className="device-home__badge">
                       <CropIcon size={20} />
@@ -250,6 +215,17 @@ export function DeviceHome() {
                     <span className="device-home__texts">
                       <span className="device-home__name">{entry.stored.device.name.trim() || "Mi dispositivo"}</span>
                       <span className="device-home__crop">{entry.stored.device.crop.trim() || "Sin cultivo todavía"}</span>
+                    </span>
+                    {/* Cuánto lleva (los 4 pasos de la barra lateral) y qué le falta; al abrirlo se llega ahí. */}
+                    <span className="device-home__progress">
+                      <span className="device-home__track" aria-hidden="true">
+                        {steps.map((done, i) => (
+                          <span key={i} className={done ? "done" : ""} />
+                        ))}
+                      </span>
+                      <span className={`device-home__status device-home__status--${progress.ready ? "ready" : "pending"}`}>
+                        {progressLabel(progress)}
+                      </span>
                     </span>
                     <span className="device-home__foot">
                       <span className="device-home__summary">
@@ -280,40 +256,9 @@ export function DeviceHome() {
                     </div>
                   )}
                 </li>
-              ) : (
-                <li key={entry.id} className="device-home__card device-home__card--broken">
-                  <div className="device-home__open">
-                    <span className="device-home__badge">
-                      <WarningIcon size={20} />
-                    </span>
-                    <span className="device-home__texts">
-                      <span className="device-home__name">No se pudo abrir un dispositivo</span>
-                      <span className="device-home__error">{entry.error}</span>
-                    </span>
-                  </div>
-                  <button
-                    className="device-home__remove"
-                    aria-label="Eliminar este archivo"
-                    title="Eliminar este archivo"
-                    onClick={() => setPendingDelete(entry.id)}
-                  >
-                    <RemoveIcon size={16} />
-                  </button>
-                  {pendingDelete === entry.id && (
-                    <div className="device-home__confirm" role="alert">
-                      <p>Se eliminará este archivo dañado. No se puede deshacer.</p>
-                      <div className="device-home__confirm-actions">
-                        <button className="device-home__confirm-delete" onClick={() => void confirmDelete(entry.id)}>
-                          Eliminar
-                        </button>
-                        <button onClick={() => setPendingDelete(null)}>Cancelar</button>
-                      </div>
-                    </div>
-                  )}
-                </li>
-              )
-            )}
-            <li className="device-home__add">
+              );
+            })}
+            <li className="device-home__add" data-flip="nuevo" style={{ "--i": entries.length } as React.CSSProperties}>
               <button onClick={() => void createDevice()}>
                 <span className="device-home__add-icon">
                   <PlusIcon size={20} />

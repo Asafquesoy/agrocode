@@ -50,6 +50,7 @@
   min-width: 0;
   font-size: 12px;
   line-height: 16px;
+  animation: fade-in var(--dur) ease backwards;
 }
 
 /* Mensajes de dos líneas: el icono queda arriba y no se encoge. */

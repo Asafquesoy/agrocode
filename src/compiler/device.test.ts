@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { comparison, stateAction } from "./ast";
-import { addActuator, addSensor, deviceRegistry, deviceToProgram, emptyDevice, removeSensor, renameSensor, toIdentifier, type Device } from "./device";
-import { parseStoredDevice, serializeDevice } from "./deviceFile";
+import {
+  addActuator,
+  addSensor,
+  deviceRegistry,
+  deviceToProgram,
+  emptyDevice,
+  removeSensor,
+  renameSensor,
+  sensorsMissingVariant,
+  setSensorVariant,
+  toIdentifier,
+  type Device,
+} from "./device";
+import { DEVICE_FILE_VERSION, parseStoredDevice, serializeDevice } from "./deviceFile";
 import { parseProgram } from "./parser";
 import { ANALOG_PINS, OUTPUT_PINS, canRegister, resolvePinConflicts } from "./pins";
 import { programToText } from "./printer";
@@ -81,6 +93,48 @@ describe("guardar y volver a leer", () => {
   it("el archivo del dispositivo se lee igual que se guardó", () => {
     const text = serializeDevice({ version: 1, id: "x", updatedAt: "2026-11-29T00:00:00.000Z", device: d });
     expect(parseStoredDevice(text, "x").device).toEqual(d);
+  });
+
+  it("guarda qué sensor de suelo tiene el agricultor", () => {
+    const withVariant = setSensorVariant(d, "SUELO", "PALETA");
+    expect(sensorsMissingVariant(d).map((s) => s.id)).toEqual(["SUELO"]);
+    expect(sensorsMissingVariant(withVariant)).toEqual([]);
+    const text = serializeDevice({ version: DEVICE_FILE_VERSION, id: "x", updatedAt: "2026-12-01T00:00:00.000Z", device: withVariant });
+    expect(parseStoredDevice(text, "x").device.sensors[0].variant).toBe("PALETA");
+  });
+
+  it("un archivo de la versión 1 sigue abriendo y se le vuelve a preguntar el sensor", () => {
+    const v1 = JSON.stringify({
+      version: 1,
+      id: "x",
+      updatedAt: "2026-11-29T00:00:00.000Z",
+      device: { name: "Viejo", crop: "Caña", sensors: [{ id: "SUELO", name: "Suelo", kind: "SOIL_MOISTURE", pin: 34 }], actuators: [], rules: [] },
+    });
+    const stored = parseStoredDevice(v1, "x");
+    expect(stored.version).toBe(DEVICE_FILE_VERSION);
+    expect(stored.device.sensors[0].variant).toBeUndefined();
+    expect(sensorsMissingVariant(stored.device)).toHaveLength(1);
+  });
+
+  it("descarta variantes desconocidas o en sensores que no las usan", () => {
+    const text = JSON.stringify({
+      version: 2,
+      id: "x",
+      device: {
+        sensors: [
+          { id: "SUELO", name: "Suelo", kind: "SOIL_MOISTURE", pin: 34, variant: "INVENTADA" },
+          { id: "TEMP", name: "Temp", kind: "TEMPERATURE", pin: 21, variant: "PALETA" },
+        ],
+      },
+    });
+    const sensors = parseStoredDevice(text, "x").device.sensors;
+    expect(sensors.map((s) => s.variant)).toEqual([undefined, undefined]);
+    expect(setSensorVariant({ ...d, sensors }, "TEMP", "PALETA").sensors[1].variant).toBeUndefined();
+  });
+
+  it("rechaza un archivo de una versión más nueva", () => {
+    const text = JSON.stringify({ version: DEVICE_FILE_VERSION + 1, id: "x", device: {} });
+    expect(() => parseStoredDevice(text, "x")).toThrow("versión más nueva");
   });
 
   it("un archivo dañado da un mensaje claro", () => {
