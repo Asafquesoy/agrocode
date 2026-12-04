@@ -15,6 +15,7 @@
 
 /* Pestañas alineadas a la izquierda; la activa, subrayada en lima. */
 .output-panel__tabs {
+  position: relative;
   flex: none;
   display: flex;
   padding: 0 8px;
@@ -94,14 +95,31 @@
   color: var(--color-heading);
 }
 
-.output-panel__tabs button.active::after {
-  content: "";
+/* Raya lima de la pestaña elegida: una sola que se desliza (OutputPanel la mide). */
+.output-panel__indicator {
   position: absolute;
   left: 0;
-  right: 0;
   bottom: 0;
+  z-index: 1;
   height: 2px;
+  border-radius: 2px 2px 0 0;
   background: var(--lime);
+  pointer-events: none;
+}
+
+.output-panel__indicator--animate {
+  transition:
+    transform var(--dur-slow) var(--ease-out),
+    width var(--dur-slow) var(--ease-out);
+}
+
+/* El contenido de la pestaña entra del lado hacia donde se movió. */
+.output-panel__content--next {
+  animation: slide-in-next var(--dur) var(--ease-out) backwards;
+}
+
+.output-panel__content--back {
+  animation: slide-in-back var(--dur) var(--ease-out) backwards;
 }
 
 /* Contador de errores de "Análisis": gris sin errores, rojo sólido con ellos. */
@@ -485,6 +503,7 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--color-accent);
+  animation: appear var(--dur) var(--ease-out) backwards;
 }
 
 .output-panel__notice--error {

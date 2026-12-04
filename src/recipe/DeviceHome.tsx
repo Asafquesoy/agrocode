@@ -7,6 +7,7 @@ import { RecipeEditor } from "./RecipeEditor";
 import { HomeWelcome } from "./HomeWelcome";
 import { deviceProgress, progressLabel } from "./progress";
 import { count, timeAgo } from "./format";
+import { useExit, useFlip } from "../components/motion";
 import "./DeviceHome.css";
 
 // Qué se pierde al borrar un dispositivo, dicho en la confirmación.
@@ -41,6 +42,9 @@ export function DeviceHome() {
   const flushEditor = useRef<(() => Promise<void>) | null>(null);
   // Lugar de la barra lateral donde el editor pinta "Dispositivo abierto".
   const [deviceSlot, setDeviceSlot] = useState<HTMLDivElement | null>(null);
+  const [leavingCards, exitCard] = useExit<string>(220);
+  const listRef = useRef<HTMLUListElement>(null);
+  useFlip(listRef, (entries ?? []).map((e) => (e.ok ? e.stored.id : e.id)).join("|"));
 
   const reload = useCallback(async () => {
     try {
@@ -77,15 +81,18 @@ export function DeviceHome() {
     setOpen(stored);
   }
 
-  async function confirmDelete(id: string) {
-    try {
-      await deleteDevice(id);
-      setNotice(null);
-    } catch (e) {
-      setNotice(`No se pudo eliminar: ${(e as Error).message ?? e}`);
-    }
-    setPendingDelete(null);
-    await reload();
+  // La tarjeta se encoge y se va; las demás se deslizan a su lugar.
+  function confirmDelete(id: string) {
+    exitCard(id, async () => {
+      try {
+        await deleteDevice(id);
+        setNotice(null);
+      } catch (e) {
+        setNotice(`No se pudo eliminar: ${(e as Error).message ?? e}`);
+      }
+      setPendingDelete(null);
+      await reload();
+    });
   }
 
   function backToList() {
@@ -110,7 +117,11 @@ export function DeviceHome() {
   // Un archivo dañado sale como tarjeta aparte, sin tumbar la lista.
   function brokenCard(id: string, error: string) {
     return (
-      <li key={id} className="device-home__card device-home__card--broken">
+      <li
+        key={id}
+        data-flip={id}
+        className={`device-home__card device-home__card--broken${leavingCards.has(id) ? " device-home__card--leaving" : ""}`}
+      >
         <div className="device-home__open">
           <span className="device-home__badge">
             <WarningIcon size={20} />
@@ -146,7 +157,8 @@ export function DeviceHome() {
   // Inicio (bienvenida) o la lista de dispositivos guardados.
   function renderHome() {
     return (
-      <div className="device-home">
+      // La `key` hace que Inicio y la lista entren con su animación al alternarse.
+      <div className="device-home" key={showWelcome ? "inicio" : "lista"}>
         {!showWelcome && (
           <div className="device-home__top">
             <div className="device-home__heading">
@@ -184,13 +196,18 @@ export function DeviceHome() {
         )}
 
         {!showWelcome && entries && (
-          <ul className="device-home__list">
-            {entries.map((entry) => {
+          <ul className="device-home__list" ref={listRef}>
+            {entries.map((entry, index) => {
               if (!entry.ok) return brokenCard(entry.id, entry.error);
               const progress = deviceProgress(entry.stored.device);
               const steps = [progress.setup, progress.connect, progress.rules, progress.ready];
               return (
-                <li key={entry.stored.id} className="device-home__card">
+                <li
+                  key={entry.stored.id}
+                  data-flip={entry.stored.id}
+                  className={`device-home__card${leavingCards.has(entry.stored.id) ? " device-home__card--leaving" : ""}`}
+                  style={{ "--i": index } as React.CSSProperties}
+                >
                   <button className="device-home__open" onClick={() => setOpen(entry.stored)}>
                     <span className="device-home__badge">
                       <CropIcon size={20} />
@@ -241,7 +258,7 @@ export function DeviceHome() {
                 </li>
               );
             })}
-            <li className="device-home__add">
+            <li className="device-home__add" data-flip="nuevo" style={{ "--i": entries.length } as React.CSSProperties}>
               <button onClick={() => void createDevice()}>
                 <span className="device-home__add-icon">
                   <PlusIcon size={20} />

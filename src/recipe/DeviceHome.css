@@ -8,6 +8,7 @@
   gap: 24px;
   padding: 28px var(--page-gutter);
   color: var(--color-text);
+  animation: page-in var(--dur-slow) var(--ease-out) backwards;
 }
 
 .device-home__top {
@@ -90,6 +91,7 @@
   border: 1px solid var(--color-error-border);
   border-radius: var(--radius);
   font-size: 14px;
+  animation: appear var(--dur) var(--ease-out) backwards;
 }
 
 .device-home__empty {
@@ -136,6 +138,7 @@
   height: 6px;
   border-radius: 3px;
   background: var(--color-border-soft);
+  transition: background-color var(--dur-slow) ease;
 }
 
 .device-home__track span.done {
@@ -172,12 +175,26 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
-  transition: border-color 0.15s ease;
-  animation: appear 0.3s ease backwards;
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+  /* Entran una tras otra. */
+  animation: appear var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
 }
 
+/* Al pasar el mouse la tarjeta se levanta un poco: se nota que se puede abrir. */
 .device-home__card:hover {
   border-color: var(--color-accent-border);
+  box-shadow: 0 10px 24px rgb(14 24 19 / 0.08);
+  transform: translateY(-2px);
+}
+
+/* Dispositivo que se elimina: se encoge y se va; las demás se deslizan a su lugar. */
+.device-home__card--leaving {
+  pointer-events: none;
+  animation: leave 220ms var(--ease-in) forwards;
 }
 
 .device-home__card--broken,
@@ -303,6 +320,7 @@
 }
 
 .device-home__confirm {
+  animation: pop-in var(--dur) var(--ease-out) backwards;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -357,6 +375,8 @@
 .device-home__add {
   align-self: stretch;
   min-height: 177px;
+  animation: appear var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
 }
 
 .device-home__add button {
@@ -389,10 +409,14 @@
   place-items: center;
   border-radius: 50%;
   background: var(--color-accent-bg);
+  transition:
+    background-color var(--dur-fast) ease,
+    transform var(--dur) var(--ease-spring);
 }
 
 .device-home__add button:hover .device-home__add-icon {
   background: var(--color-surface);
+  transform: rotate(90deg);
 }
 
 .device-home__add-title {

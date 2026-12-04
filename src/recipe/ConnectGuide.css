@@ -595,3 +595,84 @@
   font-weight: 600;
   color: var(--color-heading);
 }
+
+/* --- Movimiento: la pantalla entra suave, cada paso entra de lado al
+   avanzar (su `key` cambia) y los cables aparecen uno tras otro. --- */
+.connect-guide {
+  animation: page-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+.connect-guide__panel {
+  animation: appear var(--dur-slow) var(--ease-out) backwards;
+}
+
+.connect-guide__step {
+  animation: slide-in-next var(--dur-slow) var(--ease-out) backwards;
+}
+
+.connect-guide__wire,
+.connect-guide__summary li {
+  animation: appear var(--dur) var(--ease-out) backwards;
+}
+
+.connect-guide__wire:nth-child(2),
+.connect-guide__summary li:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.connect-guide__wire:nth-child(3),
+.connect-guide__summary li:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.connect-guide__wire:nth-child(4),
+.connect-guide__summary li:nth-child(4) {
+  animation-delay: 150ms;
+}
+
+.connect-guide__wire:nth-child(n + 5),
+.connect-guide__summary li:nth-child(n + 5) {
+  animation-delay: 200ms;
+}
+
+/* Elegir un pin en el modelo: el recuadro se tiñe de verde suave. */
+.connect-guide__chosen {
+  transition:
+    background-color var(--dur) ease,
+    border-color var(--dur) ease,
+    color var(--dur) ease;
+}
+
+.connect-guide__msg {
+  animation: appear var(--dur) var(--ease-out) backwards;
+}
+
+.connect-guide__item {
+  transition:
+    background-color var(--dur) ease,
+    border-color var(--dur) ease;
+}
+
+.connect-guide__badge {
+  transition: background-color var(--dur) ease;
+}
+
+.connect-guide__badge svg {
+  animation: pop-in var(--dur-slow) var(--ease-spring) backwards;
+}
+
+.connect-guide__progress span {
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+/* "¡Listo!": la palomita grande brota con un rebote. */
+.connect-guide__done-check {
+  animation: done-pop 520ms var(--ease-spring) 120ms backwards;
+}
+
+@keyframes done-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}

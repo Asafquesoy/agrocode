@@ -105,10 +105,14 @@
   line-height: 20px;
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
 .sidebar__item svg {
   flex: none;
+  transition: color var(--dur-fast) ease;
 }
 
 .sidebar__item span {
@@ -142,6 +146,19 @@
   height: 20px;
   border-radius: 2px;
   background: var(--lime);
+  animation: sidebar-mark-in var(--dur-slow) var(--ease-spring) backwards;
+}
+
+/* La marca lima "crece" en la sección que se acaba de elegir. */
+@keyframes sidebar-mark-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* "Dispositivo abierto" llega a la barra al abrir un dispositivo. */
+.sidebar__device {
+  animation: page-in var(--dur-slow) var(--ease-out) backwards;
 }
 
 .sidebar :focus-visible {
@@ -201,6 +218,25 @@
   border-color: var(--lime);
   background: var(--lime);
   color: var(--color-on-primary);
+}
+
+/* La palomita de un paso recién terminado aparece con un pequeño rebote. */
+.sidebar__step-badge svg {
+  animation: pop-in var(--dur-slow) var(--ease-spring) backwards;
+}
+
+/* El paso que sigue late suave una vez para llamar la atención. */
+.sidebar__step--next .sidebar__step-badge {
+  animation: step-next 1.4s var(--ease-out) 1 backwards;
+}
+
+@keyframes step-next {
+  0% {
+    box-shadow: 0 0 0 0 rgb(226 183 92 / 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgb(226 183 92 / 0);
+  }
 }
 
 /* Paso 4: listo para subir; el número queda en lima (no hay palomita: no

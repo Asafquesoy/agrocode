@@ -149,9 +149,9 @@ export function UploadBar({
     <footer className={`upload-bar upload-bar--${tone}${flash ? " upload-bar--attention" : ""}`}>
       <div className="upload-bar__info" role="status">
         <span className="upload-bar__icon">
-          <Icon size={20} />
+          <Icon key={tone} size={20} />
         </span>
-        <div className="upload-bar__text">
+        <div className="upload-bar__text" key={title}>
           <strong>{title}</strong>
           <span>{text}</span>
         </div>

@@ -27,6 +27,15 @@
   border-radius: 10px;
   background: var(--color-accent-bg);
   color: var(--color-accent);
+  transition:
+    background-color var(--dur) ease,
+    color var(--dur) ease;
+}
+
+/* Al cambiar el estado (placa conectada, subiendo, listo…) el icono y el
+   texto nuevos entran suavemente (UploadBar les cambia la `key`). */
+.upload-bar__icon svg {
+  animation: pop-in var(--dur) var(--ease-spring) backwards;
 }
 
 .upload-bar__text {
@@ -34,6 +43,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  animation: appear var(--dur) var(--ease-out) backwards;
 }
 
 .upload-bar__text > strong {

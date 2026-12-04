@@ -9,6 +9,17 @@
   padding: 24px;
   background: rgba(14, 24, 19, 0.55);
   overscroll-behavior: contain;
+  animation: fade-in var(--dur) ease backwards;
+}
+
+/* Al cerrar: el fondo se aclara y la ventana baja un poco mientras se desvanece. */
+.wizard-overlay--closing {
+  pointer-events: none;
+  animation: fade-out 180ms var(--ease-in) forwards;
+}
+
+.wizard-overlay--closing .wizard {
+  animation: pop-out 180ms var(--ease-in) forwards;
 }
 
 .wizard {
@@ -24,7 +35,7 @@
   border-radius: 16px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
   color: var(--color-text);
-  animation: appear 0.2s ease;
+  animation: pop-in var(--dur-slow) var(--ease-out) backwards;
 }
 
 .wizard:focus {
@@ -123,6 +134,9 @@
   font-weight: 500;
   line-height: 16px;
   color: var(--color-text-muted);
+  transition:
+    background-color var(--dur) ease,
+    color var(--dur) ease;
 }
 
 .wizard__progress-circle {
@@ -134,6 +148,20 @@
   background: var(--color-surface);
   font-size: 12px;
   font-weight: 500;
+  transition:
+    background-color var(--dur) ease,
+    color var(--dur) ease;
+}
+
+/* El paso actual se "enciende" con un pequeño rebote. */
+.wizard__progress li.current .wizard__pill {
+  animation: pill-on var(--dur-slow) var(--ease-spring);
+}
+
+@keyframes pill-on {
+  from {
+    transform: scale(0.92);
+  }
 }
 
 .wizard__progress li.current .wizard__pill {
@@ -160,6 +188,15 @@
   flex-direction: column;
   gap: 14px;
   padding: 0 24px 22px;
+}
+
+/* Cada paso entra de lado: por la derecha al avanzar, por la izquierda al regresar. */
+.wizard__body--next {
+  animation: slide-in-next var(--dur) var(--ease-out) backwards;
+}
+
+.wizard__body--back {
+  animation: slide-in-back var(--dur) var(--ease-out) backwards;
 }
 
 .wizard__intro {
@@ -279,7 +316,15 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   box-shadow: 0 12px 28px rgba(14, 24, 19, 0.16);
-  animation: appear 0.12s ease;
+  transform-origin: top center;
+  animation: menu-in var(--dur-fast) var(--ease-out) backwards;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
 }
 
 .wizard__menu:focus {
@@ -589,6 +634,7 @@
 /* Revisión del analizador semántico bajo el resumen: solo aparece, en rojo,
    si la regla tiene algún problema; si está bien no se muestra nada. */
 .wizard__review {
+  animation: appear var(--dur) var(--ease-out) backwards;
   display: flex;
   align-items: flex-start;
   gap: 10px;

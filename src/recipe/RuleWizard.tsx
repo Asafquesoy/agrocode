@@ -654,15 +654,25 @@ function ChoiceCard({
 export function RuleWizard({
   registry,
   initialRule,
+  closing = false,
   onComplete,
   onCancel,
 }: {
   registry: DeviceRegistry;
   initialRule?: Rule;
+  // La ventana se está cerrando (se desvanece): ya no responde a clics.
+  closing?: boolean;
   onComplete: (rule: Rule) => void;
   onCancel: () => void;
 }) {
-  const [step, setStep] = useState<Step>("WHEN");
+  const [step, setStepState] = useState<Step>("WHEN");
+  // Hacia dónde se movió el asistente: el contenido entra por la derecha al
+  // avanzar y por la izquierda al regresar.
+  const [direction, setDirection] = useState<"next" | "back">("next");
+  const setStep = (target: Step, dir: "next" | "back" = "next") => {
+    setDirection(dir);
+    setStepState(target);
+  };
   const [state, setState] = useState<WizardState>(
     () => (initialRule && wizardStateFromRule(initialRule, registry)) || initialState(registry)
   );
@@ -741,7 +751,7 @@ export function RuleWizard({
       : `Paso ${currentIndex + 1} de ${visibleSteps.length} · ${visibleSteps[currentIndex]?.label ?? ""}`;
 
   return createPortal(
-    <div className="wizard-overlay">
+    <div className={`wizard-overlay${closing ? " wizard-overlay--closing" : ""}`}>
       <div className="wizard" role="dialog" aria-modal="true" aria-labelledby="wizard-title" ref={dialogRef} tabIndex={-1}>
         <div className="wizard__head">
           <div className="wizard__titles">
@@ -771,7 +781,7 @@ export function RuleWizard({
           })}
         </ol>
 
-        <div className="wizard__body">
+        <div className={`wizard__body wizard__body--${direction}`} key={step}>
           {step === "WHEN" && <p className="wizard__intro">Elige qué debe medir el sensor para que la regla se active.</p>}
           {step === "DURATION" && <p className="wizard__intro">¿Cuánto tiempo debe esperar el sistema?</p>}
 
@@ -977,7 +987,7 @@ export function RuleWizard({
           </button>
           <div className="wizard__footer-actions">
             {back && (
-              <button className="wizard__back" onClick={() => setStep(back)}>
+              <button className="wizard__back" onClick={() => setStep(back, "back")}>
                 Atrás
               </button>
             )}

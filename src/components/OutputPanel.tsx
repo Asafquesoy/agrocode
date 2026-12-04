@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Program, Rule } from "../compiler/ast";
 import { isBlocking } from "../compiler/errors";
 import { blockingErrors, checkProgram, type RuleCheckResult } from "../compiler/typeChecker";
@@ -272,6 +272,32 @@ export function OutputPanel({
   const [inside] = useInsideView();
   const tabs = inside ? TABS : TABS.filter((t) => t.id === "cpp");
   const tab: Tab = inside ? chosenTab : "cpp";
+  // Hacia dónde se movió la pestaña (el contenido entra de ese lado).
+  const [tabDirection, setTabDirection] = useState<"next" | "back">("next");
+  function chooseTab(next: Tab) {
+    const order = (t: Tab) => TABS.findIndex((x) => x.id === t);
+    setTabDirection(order(next) < order(tab) ? "back" : "next");
+    setTab(next);
+  }
+
+  // Raya lima bajo la pestaña elegida: se desliza de una a otra. Se mide la
+  // pestaña (en px de la app, sin la escala) y se vuelve a medir si el panel
+  // cambia de ancho (las pestañas se compactan por container query).
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [indicator, setIndicator] = useState<{ left: number; width: number; animate: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const row = tabsRef.current;
+    if (!row) return;
+    const measure = () => {
+      const active = row.querySelector<HTMLElement>("button.active");
+      if (!active) return setIndicator(null);
+      setIndicator((prev) => ({ left: active.offsetLeft, width: active.offsetWidth, animate: prev !== null }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [tab, inside, program]);
   const [exportNotice, setExportNotice] = useState<{ text: string; error: boolean } | null>(null);
 
   // Aviso breve que se borra solo a los ~2 s.
@@ -339,12 +365,19 @@ export function OutputPanel({
 
   return (
     <div className="output-panel">
-      <div className="output-panel__tabs">
+      <div className="output-panel__tabs" ref={tabsRef}>
+        {indicator && (
+          <span
+            className={`output-panel__indicator${indicator.animate ? " output-panel__indicator--animate" : ""}`}
+            style={{ width: indicator.width, transform: `translateX(${indicator.left}px)` }}
+            aria-hidden="true"
+          />
+        )}
         {tabs.map((t) => (
           <button
             key={t.id}
             className={tab === t.id ? "active" : ""}
-            onClick={() => setTab(t.id)}
+            onClick={() => chooseTab(t.id)}
             disabled={!program && t.id !== "write"}
           >
             {t.short && inside ? (
@@ -367,7 +400,7 @@ export function OutputPanel({
         )}
       </div>
 
-      <div className="output-panel__content">
+      <div className={`output-panel__content output-panel__content--${tabDirection}`} key={tab}>
         {!program && tab !== "write" && (
           <p className="output-panel__empty">
             Todavía no hay reglas. Cuando agregues una, aquí verás el programa que se arma con ella.

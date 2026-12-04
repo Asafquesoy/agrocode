@@ -17,6 +17,7 @@ import { Breadcrumb, SaveBadge } from "./PageHeader";
 import { OutputPanel } from "../components/OutputPanel";
 import { UploadBar } from "../components/UploadBar";
 import { useInsideView } from "../components/useInsideView";
+import { motionMs, useExit, useFlip, usePresence } from "../components/motion";
 import { SidebarDevice, type DeviceStepTarget, type DeviceView, type StepsDone } from "../components/Sidebar";
 import { deviceProgress } from "./progress";
 import { CodeIcon, EditIcon, FlowIcon, PlusIcon, RemoveIcon, WarningIcon } from "../components/Icons";
@@ -28,6 +29,11 @@ type View = DeviceView;
 // Lenguaje, Análisis…) sale plegado por omisión para que el agricultor vea solo
 // sus reglas; si lo abre o lo pliega, la elección se recuerda en esta computadora.
 const CODE_PANEL_KEY = "agrocode-code-panel";
+
+// Duración de las salidas (iguales a las de RecipeEditor.css y RuleWizard.css).
+const CODE_OUT_MS = 200;
+const RULE_OUT_MS = 220;
+const WIZARD_OUT_MS = 180;
 
 function readCodeShown(): boolean {
   try {
@@ -84,6 +90,15 @@ export function RecipeEditor({
   // null = asistente cerrado; { rule: undefined } = regla nueva; { rule } = editar.
   const [wizard, setWizard] = useState<{ rule?: Rule } | null>(null);
   const [codeShown, setCodeShown] = useCodePanel();
+  // El panel se despliega como un cajón; al plegarlo sigue un momento en
+  // pantalla (desvaneciéndose) mientras la columna se cierra.
+  const code = usePresence(codeShown, CODE_OUT_MS);
+  // Reglas que se están quitando (se encogen antes de desaparecer) y reacomodo
+  // suave de las que quedan.
+  const [leavingRules, exitRule] = useExit<string>(RULE_OUT_MS);
+  const rulesRef = useRef<HTMLDivElement>(null);
+  // El asistente se desvanece al cerrarse; mientras, no se puede volver a cerrar.
+  const [wizardClosing, setWizardClosing] = useState(false);
   // Al prender "Ver cómo funciona por dentro" se abre el panel, para que se note el cambio.
   const [inside] = useInsideView();
   const insideBefore = useRef(inside);
@@ -139,12 +154,22 @@ export function RecipeEditor({
   }
 
   function removeRule(ruleId: string) {
-    setRules((rules) => rules.filter((r) => r.id !== ruleId));
+    exitRule(ruleId, () => setRules((rules) => rules.filter((r) => r.id !== ruleId)));
   }
 
+  function closeWizard() {
+    if (wizardClosing) return;
+    setWizardClosing(true);
+    window.setTimeout(() => {
+      setWizard(null);
+      setWizardClosing(false);
+    }, motionMs(WIZARD_OUT_MS));
+  }
+
+  // La regla aparece en la lista mientras la ventana se desvanece encima.
   function saveRule(rule: Rule) {
     setRules((rules) => (rules.some((r) => r.id === rule.id) ? rules.map((r) => (r.id === rule.id ? rule : r)) : [...rules, rule]));
-    setWizard(null);
+    closeWizard();
   }
 
   function addSuggestion(rule: Rule) {
@@ -172,6 +197,8 @@ export function RecipeEditor({
     selectView("RULES");
     setUploadAttention((n) => n + 1);
   }
+
+  useFlip(rulesRef, device.rules.map((r) => r.id).join("|"));
 
   const progress = useMemo(() => deviceProgress(device), [device]);
   const stepsDone: StepsDone = { SETUP: progress.setup, CONNECT: progress.connect, RULES: progress.rules, UPLOAD: progress.ready };
@@ -278,15 +305,18 @@ export function RecipeEditor({
                 )}
 
                 {device.rules.length > 0 && (
-                <div className="recipe-editor__rules">
+                <div className="recipe-editor__rules" ref={rulesRef}>
                 {device.rules.map((rule, i) => {
                   const editable = canEditInWizard(rule, registry);
                   const hasError = rulesWithErrors.has(rule.id);
+                  const leaving = leavingRules.has(rule.id);
                   return (
                     <div
                       key={rule.id}
-                      className={`recipe-editor__rule${hasError ? " recipe-editor__rule--error" : ""}`}
+                      data-flip={rule.id}
+                      className={`recipe-editor__rule${hasError ? " recipe-editor__rule--error" : ""}${leaving ? " recipe-editor__rule--leaving" : ""}`}
                       style={{ "--i": i } as React.CSSProperties}
+                      aria-hidden={leaving || undefined}
                     >
                       <div className="recipe-editor__rule-header">
                         <span className="recipe-editor__rule-number">{String(i + 1).padStart(2, "0")}</span>
@@ -358,25 +388,28 @@ export function RecipeEditor({
                   key={wizard.rule?.id ?? "new"}
                   registry={registry}
                   initialRule={wizard.rule}
+                  closing={wizardClosing}
                   onComplete={saveRule}
-                  onCancel={() => setWizard(null)}
+                  onCancel={closeWizard}
                 />
               )}
             </section>
 
-            {codeShown ? (
-              <OutputPanel
-                program={device.rules.length > 0 ? program : null}
-                registry={registry}
-                cppBlocked={wiringMissing ? { text: wiringMissing, action: goConnect } : null}
-                onHide={() => setCodeShown(false)}
-              />
-            ) : (
-              <button className="recipe-editor__show-code" onClick={() => setCodeShown(true)} title="Ver el programa que se arma con tus reglas">
-                <CodeIcon size={18} />
-                <span>Ver el código</span>
-              </button>
-            )}
+            <div className={`recipe-editor__code${code.leaving ? " recipe-editor__code--leaving" : ""}`}>
+              {code.mounted ? (
+                <OutputPanel
+                  program={device.rules.length > 0 ? program : null}
+                  registry={registry}
+                  cppBlocked={wiringMissing ? { text: wiringMissing, action: goConnect } : null}
+                  onHide={() => setCodeShown(false)}
+                />
+              ) : (
+                <button className="recipe-editor__show-code" onClick={() => setCodeShown(true)} title="Ver el programa que se arma con tus reglas">
+                  <CodeIcon size={18} />
+                  <span>Ver el código</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

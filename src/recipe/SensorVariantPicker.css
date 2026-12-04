@@ -13,6 +13,10 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  transition:
+    background-color var(--dur) ease,
+    border-color var(--dur) ease;
+  animation: appear var(--dur) var(--ease-out) backwards;
 }
 
 /* Sin respuesta todavía: se marca para que no pase desapercibida. */
@@ -76,6 +80,25 @@
 
 .variant-picker__option:hover {
   border-color: var(--color-accent);
+}
+
+.variant-picker__option svg {
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.variant-picker__option:hover svg {
+  transform: translateY(-2px);
+}
+
+/* Al elegir, el dibujo da un pequeño salto. */
+.variant-picker__option[aria-pressed="true"] svg {
+  animation: pill-pick var(--dur-slow) var(--ease-spring);
+}
+
+@keyframes pill-pick {
+  from {
+    transform: scale(0.85);
+  }
 }
 
 .variant-picker__option[aria-pressed="true"] {

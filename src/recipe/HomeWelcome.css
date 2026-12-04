@@ -684,3 +684,121 @@
     display: none;
   }
 }
+
+/* --- Movimiento: Inicio entra por partes, una tras otra, y las tarjetas que
+   se pueden abrir se levantan un poco al pasar el mouse. --- */
+.home-welcome__continue,
+.home-welcome__others,
+.home-welcome__side > *,
+.home-welcome__intro,
+.home-welcome__needs,
+.home-welcome__mini-list > li,
+.home-welcome__timeline li,
+.home-welcome__needs-list li {
+  animation: appear var(--dur-slow) var(--ease-out) backwards;
+}
+
+.home-welcome__others,
+.home-welcome__needs {
+  animation-delay: 90ms;
+}
+
+.home-welcome__side > :nth-child(1) {
+  animation-delay: 60ms;
+}
+
+.home-welcome__side > :nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.home-welcome__mini-list > li:nth-child(1),
+.home-welcome__timeline li:nth-child(1),
+.home-welcome__needs-list li:nth-child(1) {
+  animation-delay: 140ms;
+}
+
+.home-welcome__mini-list > li:nth-child(2),
+.home-welcome__timeline li:nth-child(2),
+.home-welcome__needs-list li:nth-child(2) {
+  animation-delay: 190ms;
+}
+
+.home-welcome__mini-list > li:nth-child(3),
+.home-welcome__timeline li:nth-child(3),
+.home-welcome__needs-list li:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.home-welcome__timeline li:nth-child(4),
+.home-welcome__needs-list li:nth-child(4) {
+  animation-delay: 290ms;
+}
+
+.home-welcome__needs-list li:nth-child(5) {
+  animation-delay: 340ms;
+}
+
+/* Los pasos de "Continúa donde te quedaste" se llenan de izquierda a derecha. */
+.home-welcome__step-bar {
+  transform-origin: left center;
+  animation: bar-fill 520ms var(--ease-out) backwards;
+}
+
+.home-welcome__step:nth-child(2) .home-welcome__step-bar {
+  animation-delay: 90ms;
+}
+
+.home-welcome__step:nth-child(3) .home-welcome__step-bar {
+  animation-delay: 180ms;
+}
+
+.home-welcome__step:nth-child(4) .home-welcome__step-bar {
+  animation-delay: 270ms;
+}
+
+@keyframes bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.home-welcome__mini {
+  transition:
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    box-shadow var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+}
+
+.home-welcome__mini:hover {
+  box-shadow: 0 10px 24px rgb(14 24 19 / 0.08);
+  transform: translateY(-2px);
+}
+
+.home-welcome__mini--add svg {
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.home-welcome__mini--add:hover svg {
+  transform: rotate(90deg);
+}
+
+/* "Tu placa": al cambiar de estado (conectada / no conectada) el cuadro se
+   tiñe suave, y con la placa conectada el punto late como una luz encendida. */
+.home-welcome__board {
+  transition: background-color var(--dur-slow) ease;
+}
+
+.home-welcome__board--ok .home-welcome__dot {
+  animation: live-dot 2s ease-out infinite;
+}
+
+@keyframes live-dot {
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}

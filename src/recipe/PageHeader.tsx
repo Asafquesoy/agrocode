@@ -23,9 +23,12 @@ export function Breadcrumb({ current, onBack }: { current: string; onBack: () =>
 export function SaveBadge({ status }: { status: SaveStatus }) {
   return (
     <span className={`save-badge save-badge--${status}`} role="status">
-      {status === "saved" && <VerifiedIcon size={14} />}
-      {status === "error" && <WarningIcon size={14} />}
-      {SAVE_LABELS[status]}
+      {/* La `key` hace que el texto nuevo entre suave al cambiar de estado. */}
+      <span className="save-badge__content" key={status}>
+        {status === "saved" && <VerifiedIcon size={14} />}
+        {status === "error" && <WarningIcon size={14} />}
+        {SAVE_LABELS[status]}
+      </span>
     </span>
   );
 }

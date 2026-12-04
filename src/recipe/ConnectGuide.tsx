@@ -411,7 +411,8 @@ export function ConnectGuide({
     const ready = !wired || selected !== undefined;
     side = (
       <>
-        <section className="connect-guide__panel connect-guide__step">
+        {/* La `key` hace que cada paso (y SDA → SCL) entre de lado al avanzar. */}
+        <section className="connect-guide__panel connect-guide__step" key={`${currentIndex}-${sub}`}>
           <div className="connect-guide__step-head">
             <span className="connect-guide__eyebrow">
               Paso {currentIndex + 1} de {steps.length}

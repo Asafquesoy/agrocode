@@ -29,6 +29,15 @@
   text-decoration: underline;
 }
 
+/* La flecha de "volver" se asoma hacia la izquierda al pasar el mouse. */
+.page-crumbs__back svg {
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.page-crumbs__back:hover svg {
+  transform: translateX(-3px);
+}
+
 /* El nombre del dispositivo puede ser largo: una línea con "…". */
 .page-crumbs__current {
   min-width: 0;
@@ -77,6 +86,20 @@
   font-weight: 500;
   line-height: 16px;
   white-space: nowrap;
+  transition:
+    background-color var(--dur) ease,
+    color var(--dur) ease;
+}
+
+.save-badge__content {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  animation: fade-in var(--dur) ease backwards;
+}
+
+.save-badge--saved svg {
+  animation: pop-in var(--dur-slow) var(--ease-spring) backwards;
 }
 
 .save-badge--saving {

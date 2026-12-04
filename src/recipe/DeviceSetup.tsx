@@ -27,6 +27,7 @@ import type { DeviceView } from "../components/Sidebar";
 import type { SaveStatus } from "./useAutosave";
 import { Breadcrumb, SaveBadge } from "./PageHeader";
 import { SensorVariantPicker } from "./SensorVariantPicker";
+import { useExit } from "../components/motion";
 import "./DeviceSetup.css";
 
 type Role = "SENSOR" | "ACTUADOR";
@@ -94,6 +95,9 @@ export function DeviceSetup({
   // "Continuar" no se deshabilita: si falta el cultivo, lo pide en su campo.
   const [cropMissing, setCropMissing] = useState(false);
   const cropInput = useRef<HTMLInputElement>(null);
+  const [leavingItems, exitItem] = useExit<string>(200);
+  const latestDevice = useRef(device);
+  latestDevice.current = device;
 
   // Cualquier cambio pasa por resolvePinConflicts como resguardo.
   const update = (next: Device | null) => {
@@ -108,9 +112,14 @@ export function DeviceSetup({
     }
   }
 
+  // El aparato se encoge y se va antes de quitarlo del registro.
   function confirmRemoval(role: Role, id: string) {
-    update(role === "SENSOR" ? removeSensor(device, id) : removeActuator(device, id));
     setPendingRemoval(null);
+    exitItem(id, () => {
+      // Al terminar la animación se parte del dispositivo más reciente (pudo cambiar mientras).
+      const latest = latestDevice.current;
+      update(role === "SENSOR" ? removeSensor(latest, id) : removeActuator(latest, id));
+    });
   }
 
   function rename(role: Role, id: string, name: string) {
@@ -199,7 +208,10 @@ export function DeviceSetup({
                     {added.map((item) => {
                       const used = rulesUsing(device, item.id).length;
                       return (
-                        <li key={item.id} className="device-setup__item">
+                        <li
+                          key={item.id}
+                          className={`device-setup__item${leavingItems.has(item.id) ? " device-setup__item--leaving" : ""}`}
+                        >
                           <input
                             type="text"
                             value={item.name}

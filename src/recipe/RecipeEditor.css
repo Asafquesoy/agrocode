@@ -19,6 +19,7 @@
   flex-direction: column;
   gap: 20px;
   padding: 24px var(--page-gutter);
+  animation: page-in var(--dur-slow) var(--ease-out) backwards;
 }
 
 /* --- Título (nombre · cultivo) con el guardado y "Editar sensores y equipos" --- */
@@ -66,14 +67,54 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(480px, 42%, 760px);
   gap: 20px;
+  /* La columna del código se abre y se cierra deslizándose. */
+  transition: grid-template-columns var(--dur-slow) var(--ease-out);
 }
 
 .recipe-editor__work--code-hidden {
   grid-template-columns: minmax(0, 1fr) 56px;
 }
 
+/* Columna del código: recorta el panel mientras la columna cambia de ancho,
+   así el panel entra y sale como un cajón sin reacomodar su contenido. */
+.recipe-editor__code {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+}
+
+.recipe-editor__code > .output-panel {
+  flex: 1 0 auto;
+  width: 100%;
+  min-width: 480px;
+  animation: code-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+.recipe-editor__code--leaving > .output-panel {
+  pointer-events: none;
+  animation: code-out 200ms var(--ease-in) forwards;
+}
+
+@keyframes code-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+@keyframes code-out {
+  to {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
 /* Franja del código plegado: un botón alto con el texto en vertical. */
 .recipe-editor__show-code {
+  flex: 1;
+  animation: fade-in var(--dur) var(--ease-out) 80ms backwards;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -87,6 +128,23 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+}
+
+/* La columna recorta lo que sobresale: el contorno de foco va por dentro. */
+.recipe-editor__show-code:focus-visible {
+  outline-offset: -3px;
+}
+
+.recipe-editor__show-code svg {
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.recipe-editor__show-code:hover svg {
+  transform: scale(1.12);
 }
 
 .recipe-editor__show-code span {
@@ -209,13 +267,22 @@
   border: 1px solid var(--color-border);
   border-radius: 10px;
   color: var(--color-text);
-  transition: border-color 0.15s ease;
-  animation: appear 0.3s ease backwards;
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur) var(--ease-out);
+  animation: appear var(--dur-slow) var(--ease-out) backwards;
   animation-delay: calc(var(--i, 0) * 50ms);
 }
 
 .recipe-editor__rule:hover {
   border-color: var(--color-accent-border);
+  box-shadow: 0 6px 18px rgb(14 24 19 / 0.07);
+}
+
+/* Regla que se quita: se encoge y se desvanece; las demás se deslizan a su lugar. */
+.recipe-editor__rule--leaving {
+  pointer-events: none;
+  animation: leave 220ms var(--ease-in) forwards;
 }
 
 /* Regla guardada con un error semántico (ver la pestaña Análisis). */
@@ -450,6 +517,7 @@
   color: var(--color-warning);
   background: var(--color-warning-bg);
   border-radius: var(--radius);
+  animation: appear var(--dur) var(--ease-out) backwards;
 }
 
 .recipe-editor__notice svg {
@@ -503,11 +571,20 @@
   line-height: 18px;
   text-align: left;
   cursor: pointer;
+  transition:
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+  animation: appear var(--dur-slow) var(--ease-out) backwards;
 }
 
 .recipe-editor__suggestion svg {
   flex: none;
   color: var(--color-accent);
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.recipe-editor__suggestion:hover svg {
+  transform: rotate(90deg);
 }
 
 .recipe-editor__suggestion:hover {
