@@ -28,7 +28,6 @@ import {
   PlugIcon,
   PlusIcon,
   SENSOR_KIND_ICONS,
-  VerifiedIcon,
   WarningIcon,
 } from "../components/Icons";
 import "./RuleWizard.css";
@@ -714,13 +713,7 @@ export function RuleWizard({
       declarations: usedDeclarations([candidateRule], registry),
       rules: [candidateRule],
     };
-    const results = checkProgram(candidateProgram, registry);
-    const ruleResult = results.find((r) => r.ruleId === candidateRule.id);
-    return {
-      errors: blockingErrors(results),
-      appliedRules: ruleResult?.appliedRules ?? [],
-      inferredType: ruleResult?.inferredType,
-    };
+    return { errors: blockingErrors(checkProgram(candidateProgram, registry)) };
   }, [candidateRule, registry]);
   const hasErrors = review.errors.length > 0;
 
@@ -956,7 +949,7 @@ export function RuleWizard({
                 </span>
               </p>
 
-              {hasErrors ? (
+              {hasErrors && (
                 <div className="wizard__review wizard__review--error" role="alert">
                   <WarningIcon size={18} className="wizard__review-icon" />
                   <div className="wizard__review-text">
@@ -965,29 +958,12 @@ export function RuleWizard({
                   </p>
                   <ul>
                     {review.errors.map((err, i) => (
-                      <li key={i}>
-                        {err.message}{" "}
-                        <span className="wizard__review-detail">
-                          [{err.category}] · regla {err.rule}
-                        </span>
-                      </li>
+                      <li key={i}>{err.message}</li>
                     ))}
                   </ul>
                   <p className="wizard__review-detail">
                     Vuelve atrás para corregirla. Si la guardas así, no se podrá subir el programa a la placa hasta que la arregles.
                   </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="wizard__review">
-                  <VerifiedIcon size={18} className="wizard__review-icon" />
-                  <div className="wizard__review-text">
-                    <p className="wizard__review-title">La revisamos: la regla tiene sentido.</p>
-                    {review.inferredType && (
-                      <p className="wizard__review-detail">
-                        Resultado: {review.inferredType} · reglas aplicadas: {review.appliedRules.join(", ")}
-                      </p>
-                    )}
                   </div>
                 </div>
               )}

@@ -586,8 +586,8 @@
   text-transform: uppercase;
 }
 
-/* Revisión del analizador semántico bajo el resumen: tranquila si la regla
-   tiene sentido, roja con cada error (categoría y regla) si no. */
+/* Revisión del analizador semántico bajo el resumen: solo aparece, en rojo,
+   si la regla tiene algún problema; si está bien no se muestra nada. */
 .wizard__review {
   display: flex;
   align-items: flex-start;
