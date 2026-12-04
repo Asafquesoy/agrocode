@@ -1,59 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { newStoredDevice, type StoredDevice } from "../compiler/deviceFile";
 import { deleteDevice, listDevices, saveDevice, type StoredEntry } from "../storage/deviceStore";
-import { ArrowIcon, ConnectIcon, CropIcon, FlowIcon, PlusIcon, RemoveIcon, RulesIcon, UploadIcon, WarningIcon } from "../components/Icons";
+import { CropIcon, PlusIcon, RemoveIcon, WarningIcon } from "../components/Icons";
 import { Sidebar, type Section } from "../components/Sidebar";
 import { RecipeEditor } from "./RecipeEditor";
+import { HomeWelcome } from "./HomeWelcome";
 import { deviceProgress, progressLabel } from "./progress";
-// Foto de Marc Pell en Unsplash (licencia Unsplash: uso libre, sin atribución obligatoria).
-import fieldPhoto from "../assets/inicio-campo.jpg";
+import { count, timeAgo } from "./format";
 import "./DeviceHome.css";
-
-// Los mismos cuatro pasos, con los mismos nombres, que la barra lateral de un dispositivo abierto.
-const STEPS = [
-  {
-    Icon: FlowIcon,
-    title: "Sensores y equipos",
-    text: "Dinos qué cultivas y agrega los sensores que miden y los equipos que se encienden.",
-    example: "Por ejemplo: tomate, humedad del suelo y bomba",
-  },
-  {
-    Icon: ConnectIcon,
-    title: "Cómo conectar",
-    text: "Te enseñamos, cable por cable, dónde va cada sensor y equipo en tu placa.",
-    example: "Por ejemplo: AO del sensor al pin D34",
-  },
-  {
-    Icon: RulesIcon,
-    title: "Reglas y código",
-    text: "Di cuándo regar, encender un equipo o dar un aviso, con un asistente paso a paso.",
-    example: "Si baja la humedad, enciende la bomba",
-  },
-  {
-    Icon: UploadIcon,
-    title: "Subir a la placa",
-    text: "Conecta la placa con el cable USB y pásale el programa. Después trabaja sola.",
-    example: "Sin internet: todo va por el cable",
-  },
-];
-
-// "1 equipo", "2 equipos": la cantidad con la palabra en singular o plural.
-function count(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
-function timeAgo(iso: string): string {
-  const then = new Date(iso).getTime();
-  if (!Number.isFinite(then) || then <= 0) return "";
-  const minutes = Math.round((Date.now() - then) / 60000);
-  if (minutes < 1) return "Editado hace un momento";
-  if (minutes < 60) return `Editado hace ${count(minutes, "minuto", "minutos")}`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `Editado hace ${count(hours, "hora", "horas")}`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `Editado hace ${count(days, "día", "días")}`;
-  return `Editado el ${new Date(then).toLocaleDateString("es-MX")}`;
-}
 
 // Qué se pierde al borrar un dispositivo, dicho en la confirmación.
 function deleteMessage(name: string, rules: number): string {
@@ -151,7 +105,6 @@ export function DeviceHome() {
   }
 
   const showWelcome = entries !== null && !loadError && section === "home";
-  const total = entries?.length ?? 0;
   const activeSection: Section | null = open ? null : section;
 
   // Un archivo dañado sale como tarjeta aparte, sin tumbar la lista.
@@ -221,65 +174,13 @@ export function DeviceHome() {
 
         {entries === null && <p className="device-home__empty">Cargando…</p>}
 
-        {showWelcome && (
-          <>
-            <section className="device-home__hero" aria-labelledby="device-home-welcome">
-              <div className="device-home__hero-text">
-                <p className="device-home__eyebrow">Tu campo, más conectado</p>
-                {total === 0 ? (
-                  <>
-                    <h2 id="device-home-welcome">Aún no tienes dispositivos</h2>
-                    <p className="device-home__lead">
-                      Crea tu primer dispositivo para registrar tu cultivo, conectar sensores y equipos, y empezar a cuidar
-                      de tu campo desde un solo lugar.
-                    </p>
-                    <button className="device-home__new" onClick={() => void createDevice()}>
-                      <PlusIcon size={16} /> Crear mi primer dispositivo
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <h2 id="device-home-welcome">Qué gusto verte de nuevo</h2>
-                    <p className="device-home__lead">
-                      Tienes {count(total, "dispositivo guardado", "dispositivos guardados")}. Entra para revisar
-                      tu cultivo, tus sensores y tus reglas, o crea uno nuevo.
-                    </p>
-                    <div className="device-home__actions">
-                      <button className="device-home__new" onClick={() => setSection("devices")}>
-                        Ver mis dispositivos <ArrowIcon size={16} />
-                      </button>
-                      <button className="device-home__secondary" onClick={() => void createDevice()}>
-                        <PlusIcon size={16} /> Nuevo dispositivo
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-              <img className="device-home__photo" src={fieldPhoto} alt="" />
-            </section>
-
-            <section className="device-home__guide" aria-labelledby="device-home-steps">
-              <div className="device-home__guide-head">
-                <h2 id="device-home-steps">De tu cultivo a la automatización</h2>
-                <p>Cuatro pasos, a tu ritmo. La app te guarda todo sola.</p>
-              </div>
-              <ol className="device-home__steps">
-                {STEPS.map(({ Icon, title, text, example }, i) => (
-                  <li key={title}>
-                    <div className="device-home__step-top">
-                      <span className="device-home__step-icon">
-                        <Icon size={18} />
-                      </span>
-                      <span className="device-home__step-number">Paso {i + 1}</span>
-                    </div>
-                    <h3>{title}</h3>
-                    <p>{text}</p>
-                    <p className="device-home__step-example">{example}</p>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          </>
+        {showWelcome && entries && (
+          <HomeWelcome
+            entries={entries}
+            onOpen={setOpen}
+            onCreate={() => void createDevice()}
+            onShowAll={() => setSection("devices")}
+          />
         )}
 
         {!showWelcome && entries && (
