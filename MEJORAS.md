@@ -179,7 +179,9 @@ dispositivo y en monitores de 1920 o más todo se veía chico y con mucho vacío
   de regreso, "Continúa donde te quedaste" con el último dispositivo y lo que le falta, si hay placa
   conectada por USB y recordatorios antes de subir. Se eligió entre tres maquetas (A y B; la C, un dibujo
   de la parcela con una regla de ejemplo que se mueve, quedó para después):
-  https://claude.ai/artifact/UtriWXryorCkRouCTqtreY (privada).
+  https://claude.ai/artifact/UtriWXryorCkRouCTqtreY (privada). Después (2026-12-07) los dibujos planos de
+  "Lo que vas a necesitar" se cambiaron por fotos fijas de modelos 3D que consiguió el equipo, con una
+  paleta común (`scripts/modelos-inicio/LEEME.md`).
 - **Mis dispositivos:** tarjetas más anchas con 4 segmentos de avance y lo que falta; al abrir uno se llega al
   paso pendiente.
 - **Reglas y código:** las reglas son el área principal; el código va a un lado, plegado al principio. En el

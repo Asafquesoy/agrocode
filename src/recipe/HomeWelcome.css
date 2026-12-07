@@ -648,14 +648,34 @@
   border-radius: 14px;
 }
 
-/* Los dibujos tienen colores propios (placa, cables): van sobre un fondo claro fijo. */
+/* Las fotos 3D tienen colores propios (la placa es negra): van sobre un fondo
+   claro fijo también en el tema oscuro, con una luz suave al centro. Crecen con
+   la tarjeta en 16:10, que es la forma en que se sacaron. */
 .home-welcome__need-art {
-  height: 84px;
-  margin-bottom: 8px;
+  aspect-ratio: 16 / 10;
+  margin: -6px -6px 8px;
   display: grid;
   place-items: center;
+  overflow: hidden;
   border-radius: 10px;
-  background: #f3f5f0;
+  background: radial-gradient(ellipse 70% 65% at 50% 45%, #ffffff, #eef1ea);
+}
+
+/* En el oscuro, un tono más bajo para que no deslumbre junto a las tarjetas. */
+:root[data-theme="dark"] .home-welcome__need-art {
+  background: radial-gradient(ellipse 70% 65% at 50% 45%, #e6ebe2, #cdd4c9);
+}
+
+.home-welcome__need-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.home-welcome__needs-list li:hover .home-welcome__need-art img {
+  transform: scale(1.04);
 }
 
 .home-welcome__need-name {

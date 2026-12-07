@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mesa de fotos 3D · Lo que vas a necesitar</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #f3f5f0;
+        font: 13px system-ui, sans-serif;
+        color: #2b3a31;
+      }
+      #info {
+        padding: 8px 12px;
+      }
+      #hoja {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 0 12px 12px;
+      }
+      figure {
+        margin: 0;
+        background: #fff;
+        border: 1px solid #e1e6db;
+        border-radius: 12px;
+      }
+      figure canvas {
+        display: block;
+        width: 360px;
+        height: 225px;
+      }
+      figcaption {
+        padding: 4px 10px 8px;
+      }
+      /* Una sola pieza (?ver=…): grande, para girarla con el mouse. */
+      body.una figure canvas {
+        width: 960px;
+        height: 600px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="info">Armando…</div>
+    <div id="hoja"></div>
+    <script>
+      if (new URLSearchParams(location.search).has("ver")) document.body.classList.add("una");
+    </script>
+    <script type="module" src="./estudio.ts"></script>
+  </body>
+</html>
