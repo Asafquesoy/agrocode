@@ -8,6 +8,11 @@ import { ArrowIcon, CheckIcon, CropIcon, PlugIcon, PlusIcon } from "../component
 import type { StoredEntry } from "../storage/deviceStore";
 import { deviceProgress, progressLabel, type DeviceProgress } from "./progress";
 import { count, timeAgo } from "./format";
+import needBomba from "../assets/necesitas/bomba.webp";
+import needCable from "../assets/necesitas/cable.webp";
+import needPlaca from "../assets/necesitas/placa.webp";
+import needRelevador from "../assets/necesitas/relevador.webp";
+import needSensores from "../assets/necesitas/sensores.webp";
 import "./HomeWelcome.css";
 
 const BOARD_POLL_MS = 3000;
@@ -332,79 +337,13 @@ function ContinueCard({ stored, onOpen }: { stored: StoredDevice; onOpen: (store
 
 // --- Primera vez: sin dispositivos ---
 
-const NEEDS: { name: string; text: string; art: ReactNode }[] = [
-  {
-    name: "Placa ESP32",
-    text: "De 30 o de 38 pines.",
-    art: (
-      <svg width="88" height="64" viewBox="0 0 88 64" fill="none" aria-hidden="true">
-        <rect x="14" y="6" width="60" height="52" rx="4" fill="#1d2a33" />
-        <rect x="30" y="10" width="28" height="22" rx="2" fill="#d9dee0" />
-        <rect x="38" y="50" width="12" height="10" rx="2" fill="#c7ccd0" />
-        <g fill="#c9a54a">
-          {[14, 20, 26, 32, 38, 44].map((y) => (
-            <circle key={`l${y}`} cx="19" cy={y} r="1.6" />
-          ))}
-          {[14, 20, 26, 32, 38, 44].map((y) => (
-            <circle key={`r${y}`} cx="69" cy={y} r="1.6" />
-          ))}
-        </g>
-      </svg>
-    ),
-  },
-  {
-    name: "Cable USB de datos",
-    text: "No uno que solo carga.",
-    art: (
-      <svg width="88" height="64" viewBox="0 0 88 64" fill="none" aria-hidden="true">
-        <path d="M20 32c0-14 16-14 24 0s24 14 24 0" stroke="#3b463f" strokeWidth="4" strokeLinecap="round" />
-        <rect x="6" y="26" width="16" height="12" rx="2" fill="#66736b" />
-        <rect x="66" y="26" width="16" height="12" rx="2" fill="#66736b" />
-        <rect x="2" y="29" width="5" height="6" rx="1" fill="#b9c1bb" />
-        <rect x="81" y="29" width="5" height="6" rx="1" fill="#b9c1bb" />
-      </svg>
-    ),
-  },
-  {
-    name: "Tus sensores",
-    text: "Suelo, lluvia o temperatura.",
-    art: (
-      <svg width="88" height="64" viewBox="0 0 88 64" fill="none" aria-hidden="true">
-        <path d="M24 6h16v34l-8 12-8-12z" fill="#1d2a33" />
-        <rect x="28" y="10" width="8" height="6" rx="1" fill="#d9dee0" />
-        <path d="M26 30h12" stroke="#ffffff" strokeWidth="1.2" strokeDasharray="2 2" />
-        <rect x="50" y="18" width="30" height="20" rx="3" fill="#2f6fb5" />
-        <path d="M54 24h22M54 30h22" stroke="#c9a54a" strokeWidth="1.6" />
-      </svg>
-    ),
-  },
-  {
-    name: "Relevador",
-    text: "Para encender la bomba o la válvula.",
-    art: (
-      <svg width="88" height="64" viewBox="0 0 88 64" fill="none" aria-hidden="true">
-        <rect x="10" y="14" width="52" height="36" rx="3" fill="#1d2a33" />
-        <rect x="20" y="20" width="26" height="24" rx="2" fill="#2f6fb5" />
-        <rect x="62" y="20" width="16" height="24" rx="2" fill="#2e8b57" />
-        <circle cx="70" cy="26" r="2.5" fill="#b9c1bb" />
-        <circle cx="70" cy="32" r="2.5" fill="#b9c1bb" />
-        <circle cx="70" cy="38" r="2.5" fill="#b9c1bb" />
-        <path d="M18 50v8M26 50v8M34 50v8" stroke="#c9a54a" strokeWidth="2.4" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    name: "Bomba o válvula",
-    text: "Lo que la placa va a encender.",
-    art: (
-      <svg width="88" height="64" viewBox="0 0 88 64" fill="none" aria-hidden="true">
-        <rect x="12" y="22" width="34" height="28" rx="6" fill="#66736b" />
-        <circle cx="29" cy="36" r="8" fill="#b9c1bb" />
-        <path d="M46 30h24v-10" stroke="#3b463f" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M70 30c0 6 0 10-2 14M76 34c-1 5-1 9-3 12" stroke="#2f6fb5" strokeWidth="2.4" strokeLinecap="round" />
-      </svg>
-    ),
-  },
+// Fotos de los modelos 3D, sacadas con scripts/modelos-inicio (ver su LEEME).
+const NEEDS: { name: string; text: string; art: string }[] = [
+  { name: "Placa ESP32", text: "De 30 o de 38 pines.", art: needPlaca },
+  { name: "Cable USB de datos", text: "No uno que solo carga.", art: needCable },
+  { name: "Tus sensores", text: "Suelo, lluvia o temperatura.", art: needSensores },
+  { name: "Relevador", text: "Para encender la bomba o la válvula.", art: needRelevador },
+  { name: "Bomba o válvula", text: "Lo que la placa va a encender.", art: needBomba },
 ];
 
 const FIRST_STEPS = [
@@ -457,7 +396,9 @@ function FirstTime({ onCreate }: { onCreate: () => void }) {
         <ul className="home-welcome__needs-list">
           {NEEDS.map((need) => (
             <li key={need.name}>
-              <span className="home-welcome__need-art">{need.art}</span>
+              <span className="home-welcome__need-art">
+                <img src={need.art} alt="" draggable={false} />
+              </span>
               <span className="home-welcome__need-name">{need.name}</span>
               <span className="home-welcome__need-text">{need.text}</span>
             </li>
