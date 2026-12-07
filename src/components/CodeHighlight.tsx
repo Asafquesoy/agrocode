@@ -64,6 +64,8 @@ const CPP_KEYWORDS = new Set([
   "INPUT",
   "HIGH",
   "LOW",
+  "ENCENDIDO",
+  "APAGADO",
 ]);
 
 const CPP_TOKEN = /#\w+|\d+(?:\.\d+)?|[A-Za-z_]\w*/g;

@@ -53,9 +53,9 @@ function quadrupleToCpp(q: Quadruple, i2cIds: Set<string>): string {
       // Cada regla es un único SALTARF/ETIQUETA bien anidado: se emite como if.
       return `  if (${q.arg1}) {`;
     case "ENCENDER":
-      return `    digitalWrite(PIN_${q.arg1}, HIGH);`;
+      return `    digitalWrite(PIN_${q.arg1}, ENCENDIDO);`;
     case "APAGAR":
-      return `    digitalWrite(PIN_${q.arg1}, LOW);`;
+      return `    digitalWrite(PIN_${q.arg1}, APAGADO);`;
     case "ESPERAR":
       return `    delay(${Number(q.arg1) * 1000}); // ESPERAR ${q.arg1} s`;
     case "ETIQUETA":
@@ -136,6 +136,13 @@ function readingToCpp(sensor: RegistrySensor, type: SensorValueType): string {
   return `  int lectura_${sensor.id} = map(analogRead(PIN_${sensor.id}), 0, 4095, ${sensor.min}, ${sensor.max}); // ${name} en ${unit}`;
 }
 
+// Los módulos de relevador comunes se activan con LOW: el pin en LOW cierra el
+// relevador y en HIGH lo suelta. Con un módulo de 5 V hace falta un LED en
+// serie entre el pin e IN para que los 3.3 V del ESP32 alcancen a soltarlo.
+const ACTIVE_LEVEL_CODE = `// Relevador que se activa con LOW (módulo común de 5 V)
+#define ENCENDIDO LOW
+#define APAGADO HIGH`;
+
 // Lecturas fallidas seguidas antes de apagar los equipos que dependen del sensor.
 const MAX_FAILED_READINGS = 3;
 
@@ -202,13 +209,16 @@ export function irToCpp(ir: IRProgram, registry: DeviceRegistry): string {
   const toStop = actuatorsToStop(ir, i2cIds);
 
   const pinDefs = [
+    ...(actuators.length > 0 ? [ACTIVE_LEVEL_CODE] : []),
     ...analogSensors.map(({ def }) => `#define PIN_${def.id} ${def.pin} // ${commentSafe(def.label)}`),
     ...actuators.map((a) => `#define PIN_${a.id} ${a.pin} // ${commentSafe(a.label)}`),
   ].join("\n");
 
   const setup = [
     "  Serial.begin(115200);",
-    ...actuators.map((a) => `  pinMode(PIN_${a.id}, OUTPUT);`),
+    // Se fija el nivel antes de volver el pin salida: así el equipo nunca
+    // arranca encendido, ni por un instante.
+    ...actuators.flatMap((a) => [`  digitalWrite(PIN_${a.id}, APAGADO);`, `  pinMode(PIN_${a.id}, OUTPUT);`]),
     ...analogSensors.map(({ def }) => `  pinMode(PIN_${def.id}, INPUT);`),
     ...(usesI2c ? [`  Wire.begin(${i2c.sda}, ${i2c.scl}); // bus I2C: SDA, SCL`] : []),
   ].join("\n");
@@ -226,7 +236,7 @@ export function irToCpp(ir: IRProgram, registry: DeviceRegistry): string {
           ...(toStop.length > 0
             ? [
                 `    if (aht20_fallos == ${MAX_FAILED_READINGS}) { // ya no es una falla momentánea: se apaga lo que dependía de él`,
-                ...toStop.map((id) => `      digitalWrite(PIN_${id}, LOW);`),
+                ...toStop.map((id) => `      digitalWrite(PIN_${id}, APAGADO);`),
                 "    }",
               ]
             : []),

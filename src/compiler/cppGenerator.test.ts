@@ -25,7 +25,7 @@ const on = stateAction("ENCENDER", "BOMBA");
 const off = stateAction("APAGAR", "BOMBA");
 // Lo que se apaga dentro del bloque "ya no es una falla momentánea".
 const stopped = (code: string) =>
-  [...(code.match(/aht20_fallos == 3[\s\S]*?\n {4}}/)?.[0] ?? "").matchAll(/digitalWrite\(PIN_(\w+), LOW\)/g)].map((m) => m[1]);
+  [...(code.match(/aht20_fallos == 3[\s\S]*?\n {4}}/)?.[0] ?? "").matchAll(/digitalWrite\(PIN_(\w+), APAGADO\)/g)].map((m) => m[1]);
 
 describe("generador de C++", () => {
   it("lee suelo y lluvia de seco a mojado según el tipo inferido, sin salirse del rango", () => {
@@ -91,6 +91,17 @@ describe("generador de C++", () => {
 
   it("si ninguna regla del AHT20 enciende algo, no hay nada que apagar", () => {
     expect(stopped(cpp(rule("a", comparison("TEMP", "<", 10), off)))).toEqual([]);
+  });
+
+  it("enciende con LOW y apaga con HIGH (relevador común) y arranca con todo apagado", () => {
+    const code = cpp(rule("a", comparison("SUELO", "<", 30), on), rule("b", comparison("SUELO", ">", 80), off));
+    expect(code).toContain("#define ENCENDIDO LOW");
+    expect(code).toContain("#define APAGADO HIGH");
+    expect(code).toContain("digitalWrite(PIN_BOMBA, ENCENDIDO);");
+    expect(code).toContain("digitalWrite(PIN_BOMBA, APAGADO);");
+    expect(code).not.toMatch(/digitalWrite\(PIN_\w+, (HIGH|LOW)\)/);
+    // El nivel se fija antes de pinMode para que no prenda ni un instante al arrancar.
+    expect(code).toContain("  digitalWrite(PIN_BOMBA, APAGADO);\n  pinMode(PIN_BOMBA, OUTPUT);");
   });
 
   it("traduce ESPERAR a milisegundos y solo declara los pines que se usan", () => {
